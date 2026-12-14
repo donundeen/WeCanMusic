@@ -29,10 +29,6 @@ let prevNoteLengthFill = false;
 let wsReady = false;  
 
 
-let prevChords = [];
-let prevChordIndex = 0;
-let numPrevChords = 5;
-
   // Browser WebSockets have slightly different syntax than `ws`.
   // Instead of EventEmitter syntax `on('open')`, you assign a callback
   // to the `onopen` property.
@@ -83,59 +79,34 @@ let prevFill = false;
 let selectedFill = "red";
 let selectedStroke = "red";
 
-let lastChordRoot = false;
-let lastChordValue = false;
-let lastChordObj= false;
+let currentChord = null;
+const slots = document.querySelectorAll(".prevChord");
 
-function setMajRoot(root){
-    root = "maj"+root;
-    console.log("setMajRoot " + root);
-    var index = majWheel.indexOf(root);
-    var rootNote = currentMajWheel[index];
-    console.log("new root " + rootNote);
-    console.log(currentMajWheel);
+function rotateWheel(index) {
+    if (index <= 0) return;
     currentMajWheel.rotateRight(index);
     currentMinWheel.rotateRight(index);
     currentDimWheel.rotateRight(index);
-    console.log(currentMajWheel);
-
     assignNotes();
-    setTransposedChord();    
 }
 
-function setMinRoot(root){
-    console.log("setMinRoot " + root);
-    root = "min"+root;
-    console.log("setMinRoot " + root);
-    var index = minWheel.indexOf(root);
-    var rootNote = currentMinWheel[index];
-    console.log("new root " + rootNote);
-    console.log(currentMinWheel);
-    currentMajWheel.rotateRight(index);
-    currentMinWheel.rotateRight(index);
-    currentDimWheel.rotateRight(index);
-    console.log(currentMinWheel);
-
-    assignNotes();
-    setTransposedChord();
-
+function transpose(index) {
+    rotateWheel(index);
+    if (currentChord) {
+        setChord(currentChord.root, currentChord.value, currentChord.element);
+    }
 }
 
-function setDimRoot(root){
-    console.log("setDimRoot " + root);
-    root = "dim"+root;
-    console.log("setDimRoot " + root);
-    var index = dimWheel.indexOf(root);
-    var rootNote = currentDimWheel[index];
-    console.log("new root " + rootNote);
-    console.log(currentDimWheel);
-    currentMajWheel.rotateRight(index);
-    currentMinWheel.rotateRight(index);
-    currentDimWheel.rotateRight(index);
-    console.log(currentDimWheel);
+function setMajRoot(root) {
+    transpose(majWheel.indexOf("maj" + root));
+}
 
-    assignNotes();
-    setTransposedChord();
+function setMinRoot(root) {
+    transpose(minWheel.indexOf("min" + root));
+}
+
+function setDimRoot(root) {
+    transpose(dimWheel.indexOf("dim" + root));
 }
 
 function setRoot(root){
@@ -144,83 +115,59 @@ function setRoot(root){
 
 function markSelectedObj(obj){
     if(selectedElem){
+        selectedElem.classList.remove("selectedChord");
         selectedElem.style.stroke = prevStroke;
         selectedElem.style.fill = prevFill;
     }
     selectedElem = obj;
+    obj.classList.add("selectedChord");
     prevFill = obj.style.fill;
     prevStroke = obj.style.stroke;
     obj.style.fill = selectedFill;
     obj.style.stroke = selectedStroke;
 }
 
-function setChord(root, value, obj){
-    console.log("setChord  " + root + "  , " + value);
-    lastChordRoot = root;
-    lastChordValue = value;
-    lastChordObj = obj;
-    markSelectedObj(obj);
-    
-    let index = numFifths.indexOf(root);
-    console.log(index);
-    console.log(currentMajWheel);
-    let note = currentMajWheel[index];
-    let chord = note+"6 "+value;
-    console.log(chord);
-    sendChord(chord);
-    // update prevChordsList
-
-    updatePrevChords(chord);
-
-}
-
-function setTransposedChord(){
-    if(lastChordRoot){
-        setChord(lastChordRoot, lastChordValue, lastChordObj);
+function selectSlot(active) {
+    for (const slot of slots) {
+        slot.classList.toggle("selectedPrevChord", slot === active);
+        slot.setAttribute("aria-pressed", String(slot === active));
     }
 }
 
-
-function sendChord(chord){
-    chord = chord.replace("♭","b");
-    chord = chord.replace(/[0-9]/,"");
-    console.log("sending: " + chord);
-    console.log(ws.readyState);
-    if(wsReady){
-        message("chord", chord);
-//        ws.send("chord", chord);
-    }else{
-        console.log("ws not ready");
-    }
+function setChord(root, value, element, slot = null) {
+    const note = currentMajWheel[numFifths.indexOf(root)];
+    const label = note + " " + value;
+    currentChord = { root, value, element, label, tonic: currentMajWheel[0] };
+    markSelectedObj(element);
+    selectSlot(slot);
+    message("chord", label.replace("♭", "b"));
 }
 
-function updatePrevChords(chord){
-    // move all chords back one
-    // add new chord to last position
-    chord = chord.replace("♭","b");
-    chord = chord.replace(/[0-9]/,"");
-    $(".selectedprevchord").removeClass("selectedprevchord");
+slots.forEach((slot, index) => {
+    let saved = null;
+    let firstTap = null;
+    slot.title = "Double-tap to save the selected chord";
 
-
-    $(".prevchord:nth(0)").text($(".prevchord:nth(1)").text());
-    $(".prevchord:nth(1)").text($(".prevchord:nth(2)").text());
-    $(".prevchord:nth(2)").text($(".prevchord:nth(3)").text());
-    $(".prevchord:nth(3)").text($(".prevchord:nth(4)").text());
-    $(".prevchord:nth(4)").text(chord);
-    $(".prevchord:nth(4)").addClass("selectedprevchord");
-}
-
-$(".prevchord").click(function(target){
-
-    if(selectedElem){
-        selectedElem.style.stroke = prevStroke;
-        selectedElem.style.fill = prevFill;
-    }
-
-    $(".selectedprevchord").removeClass("selectedprevchord");
-    $(this).addClass("selectedprevchord");
-    console.log($(this).text());
-    sendChord($(this).text());
+    // Click works for mouse, touch and keyboard. Only empty slots wait for a pair.
+    slot.addEventListener("click", event => {
+        if (saved) {
+            // Rotate silently so the previously selected chord isn't sent first.
+            rotateWheel(currentMajWheel.indexOf(saved.tonic));
+            setChord(saved.root, saved.value, saved.element, slot);
+            return;
+        }
+        if (!currentChord) return;
+        if (!firstTap || firstTap.chord !== currentChord || event.timeStamp - firstTap.time > 400) {
+            firstTap = { time: event.timeStamp, chord: currentChord };
+            return;
+        }
+        saved = currentChord;
+        firstTap = null;
+        slot.textContent = saved.label;
+        slot.title = "Tap to play " + saved.label;
+        slot.setAttribute("aria-label", "Slot " + (index + 1) + ": play " + saved.label);
+        selectSlot(slot);
+    });
 });
 
 function sendNoteLength(noteLength, noteFract){

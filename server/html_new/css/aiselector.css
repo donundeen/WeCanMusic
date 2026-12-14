@@ -32,3 +32,21 @@
 .selectedPrevChord{
     background-color: lightgray;
 }
+.prevChord {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 44px;
+    font: inherit;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
+.prevChords .prevChord.selectedPrevChord {
+    background: var(--accent);
+    color: var(--base);
+}
+
+#Layer_1 use.selectedChord {
+    filter: drop-shadow(0 0 8px red);
+}
