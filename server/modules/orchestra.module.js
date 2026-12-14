@@ -3,7 +3,7 @@
 const LocalInstrument = require("./instrument.localinstrument.module");
 const UDPInstrument = require("./instrument.udpinstrument.module");
 const CircleRhythmInstrument = require("./instrument.circlerhythminstrument.module");
-const fs = require('node:fs');
+const { readVoiceList } = require("./soundfont.module");
 
 class Orchestra{
 
@@ -24,10 +24,8 @@ class Orchestra{
         this._bpm = 120;
 
         this.noteList = [];
-        this._soundfontFile = false;
-        this._soundfontVoiceListFile = false;
-        this._soundfontVoiceList = [];
-
+        this.soundfontFile = null;
+        this.soundfontVoiceList = [];
         this.voiceListReady = true;
 
         // instr, pitch, velocity, duration
@@ -60,28 +58,18 @@ class Orchestra{
 
     }
 
-    set soundfontVoiceListFile(filename){
-        this._soundfontVoiceListFile = filename;
-    }
-
-    set soundfontFile(filename){
-        this._soundfontFile = filename;
-    }
-
-    getVoiceList(callback){
+    async getVoiceList(callback) {
         this.voiceListReady = false;
-        fs.readFile(this._soundfontVoiceListFile, 'utf8', (err, data) => {
-            if (err) {
-                console.error(err);
-                this.voiceListReady = true;
-                return;
-            }
-            this.soundfontVoiceList = JSON.parse(data);
-            if(callback){
-                this.voiceListReady = true;
-                callback(this.soundfontVoiceList);
-            }
-        });
+        try {
+            this.soundfontVoiceList = await readVoiceList(this.soundfontFile);
+        } catch (error) {
+            console.error("Unable to read soundfont presets", this.soundfontFile, error);
+            this.soundfontVoiceList = [];
+        } finally {
+            this.voiceListReady = true;
+        }
+        if (callback) callback(this.soundfontVoiceList);
+        return this.soundfontVoiceList;
     }
 
     set makeNoteCallback(callback){

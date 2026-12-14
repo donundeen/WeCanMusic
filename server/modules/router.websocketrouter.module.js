@@ -25,8 +25,7 @@ module.exports = class WebsocketRouter {
     udpPort,
     osc,
     UDPSendIP,
-    UDPSendPort,
-    soundfont
+    UDPSendPort
   } = {}) {
     this.db = db;
     this.socket = socket;
@@ -40,7 +39,6 @@ module.exports = class WebsocketRouter {
     this.osc = osc;
     this.UDPSendIP = UDPSendIP;
     this.UDPSendPort = UDPSendPort;
-    this.soundfont = soundfont;
 
 
     this._boundOnMessage = null;
@@ -80,7 +78,6 @@ module.exports = class WebsocketRouter {
     const osc = this.osc;
     const UDPSendIP = this.UDPSendIP;
     const UDPSendPort = this.UDPSendPort;
-    const soundfont = this.soundfont;
 
     // /chord message sets the chord for the theory engine to make a notelist
     let result = this._routeFromWebsocket(msg, "chord", function (msg) {
@@ -110,7 +107,6 @@ module.exports = class WebsocketRouter {
     // getvoicelist ask for a list of bank:program and name of every instrument in the soundfont
     this._routeFromWebsocket(msg, "getVoiceList", function () {
       // get voicelist and send as socket.sendMessage("voicelist", voicelist);
-      orchestra.soundfontFile = soundfont;
       orchestra.getVoiceList(function (voiceList) {
         db?.log?.( "sending voiceList", voiceList);
         socket.sendMessage("voiceList", voiceList); //  transport.start();

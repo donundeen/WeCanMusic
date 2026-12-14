@@ -5,6 +5,7 @@ holds the configuration variables
 and shows how messages are routed from one to the other.
 */
 const fs = require('node:fs');
+const path = require('node:path');
   
 ////////////////////////
 // LOAD MAIN CONFIG FILE
@@ -159,8 +160,7 @@ websocketRouter = new WebsocketRouter({
     udpPort: udpPort,
     osc: osc,
     UDPSendIP: config.UDPSendIP,
-    UDPSendPort: config.UDPSendPort,
-    soundfont: config.soundfont
+    UDPSendPort: config.UDPSendPort
 });
 websocketRouter.attach();
 
@@ -224,8 +224,7 @@ score.setMessageCallback(function(msg){
 orchestra.synthDeviceVoices = config.synthDeviceVoices;
 orchestra.midiHardwareEngine = midiHardwareEngine;
 orchestra.persistence = persistence;
-orchestra.soundfontFile = config.soundfont;
-orchestra.soundfontVoiceListFile = config.soundfontInstrumentList;
+orchestra.soundfontFile = path.resolve(__dirname, config.soundfont);
 orchestra.theoryEngine = theory;
 
 orchestra.performanceUpdateCallback = function(instrument, perfData){

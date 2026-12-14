@@ -10,7 +10,6 @@ var config = {
     "soundfontDir" : "./soundfonts",
     "soundfont" : "./soundfonts/DayOfTheDeadSF.sf2",
     "commonSoundfont" : "./soundfonts/FluidSynthDefaultSoundfont.sf2", // the file that the soundfont file in use gets copied to. 
-    "soundfontInstrumentList" : "./soundfonts/DayOfTheDeadSF.sf2.voicelist.json",
     "scoreDir" : "./scores",
     "scoreName" : "simplescore.txt",
     "performanceDir" : "./performances",
