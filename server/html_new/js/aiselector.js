@@ -1,26 +1,11 @@
-const WEBSOCKET_PORT = 8001;
-const WEBSERVER_PORT = 8002;
-
 Array.prototype.rotateRight = function( n ) {
     this.unshift.apply( this, this.splice( n, this.length ) );
     return this;
   } 
 
-// this lib: https://developer.mozilla.org/en-US/docs/Web/API/WebSocket/
-
-// chnage this depending on location of webserver. Figure out a way to make this more dynamic...
-let host =  window.location.host;
-host = host.replace(/:[0-9]+/,"");
-// remove port
-console.log(host);
-
-// some note characters: 
-// ♭ 𝅘𝅥𝅮𝅗𝅥°♭𝅘𝅥𝅗𝅥𝅗 𝄼 𝄽 
-
-//  const ws = new WebSocket('ws://localhost:8080');
-//const ws = new WebSocket('ws://192.168.4.34:8080');
-//const ws = new WebSocket('ws://10.102.134.110:8080');
-const ws = new WebSocket('ws://'+host+':'+WEBSOCKET_PORT);
+// The conductor serves HTTP and WebSocket traffic on the same port.
+const wsProtocol = window.location.protocol === "https:" ? "wss:" : "ws:";
+const ws = new WebSocket(`${wsProtocol}//${window.location.host}/`);
 
 // 1 2 3 4 6 8 16
 const noteLengths = [4,2,1.33333,1,.66667,.5]; // multiples of a quarter note (1)
@@ -64,6 +49,7 @@ ws.onerror = function(msg){
 }
 
 ws.onclose = function(msg){
+    wsReady = false;
     console.log("wsclose");
     console.log(msg);
 }
@@ -239,7 +225,7 @@ $(".prevchord").click(function(target){
 
 function sendNoteLength(noteLength, noteFract){
     if(wsReady){
-        ws.send("notelength " + noteLength + " " + noteFract);
+        message("notelength", noteLength + " " + noteFract);
     }else{
         console.log("ws not ready");
     }
@@ -350,7 +336,7 @@ function markselectednotelength(obj){
 function sendMoveCursor(direction, obj){
     console.log("move cursor " + direction);
     if(wsReady){
-        ws.send("movecursor " + direction );
+        message("movecursor", direction);
     }else{
         console.log("ws not ready");
     } 
