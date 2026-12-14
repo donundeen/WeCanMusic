@@ -77,6 +77,8 @@ class Instrument {
         ];
 
 
+        this.midiLoop = null;``
+
         this.db?.log?.("CONSTRUCTING");
         this.lastNoteTime = Date.now();
         this.setNoteLengths();
@@ -203,10 +205,26 @@ class Instrument {
         this.midiSetVolume();
     }
 
+ ////////////////////////////////////////////////////
+    // MIDI LOOP FUNCTIONS
+    ////////////////////////////////////////////////////
+    activateMidiLoop(){
+        this.midiLoop = new MidiLoop();
+        this.midiLoop.setTransport(this.transport);
+        this.midiLoop.playNoteCallback = (ch, pitch, vel, dur) => {
+            this.midiMakeNote(pitch, vel, dur);
+        };
+    }
+    deactivateMidiLoop(){
+        this.midiLoop.stop();
+    }
+
+    ////////////////////////////////////////////////////
+    // END MIDI LOOP FUNCTIONS
+    ////////////////////////////////////////////////////
+
    ////////////////////////
     // MUSIC FUNCTIONS
-
-
 
     set midiMax(max){
         this._midiMax = max;

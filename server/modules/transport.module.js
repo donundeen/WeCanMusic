@@ -28,6 +28,9 @@ class Transport {
         this.quantizeTime = false; // or array of note length names ("QN, N16, N83, etc")
         this.quantizeCallback = false; // callback that gets called when a quantize time is reached
         this.quantizeIntervals = [];
+
+        this.lastBeatWallTime = null;
+        this.beatListeners = [];
     }
 
     getPerformanceData() {
@@ -91,11 +94,40 @@ class Transport {
         this.bar = Math.floor(this.beatCount / 4) + 1;
         this.beat = (this.beatCount % 4) + 1;
         this.beatCount++;
+        this.lastBeatWallTime = performance.now();
         if (this.beatCallback) {
             this.beatCallback(this.beatCount, this.bar, this.beat, this);
         } else {
 //            this.db?.log?.("no callback");
         }
+        for (let i = 0; i < this.beatListeners.length; i++) {
+            this.beatListeners[i](this.beatCount, this.bar, this.beat, this);
+        }
+    }
+
+    addBeatListener(fn) {
+        if (fn && this.beatListeners.indexOf(fn) === -1) {
+            this.beatListeners.push(fn);
+        }
+    }
+
+    removeBeatListener(fn) {
+        this.beatListeners = this.beatListeners.filter(function (f) { return f !== fn; });
+    }
+
+    /**
+     * Musical position in quarter-note beats (can be fractional).
+     * Beat 0 is transport start; each onBeat increments the integer part.
+     * Fraction is time since the last beat / current QN length.
+     * Notes do not have to land on the beat — the fraction keeps off-grid timing.
+     */
+    getPosition() {
+        const qn = this.noteLengths && this.noteLengths.QN;
+        if (!qn || this.lastBeatWallTime == null) {
+            return Math.max(0, this.beatCount);
+        }
+        const frac = (performance.now() - this.lastBeatWallTime) / qn;
+        return Math.max(0, (this.beatCount - 1) + Math.max(0, frac));
     }
 
     onQuantize(){
