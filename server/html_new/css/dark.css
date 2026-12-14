@@ -1,0 +1,76 @@
+:root {
+    color-scheme: dark;
+    --base: #0b1220;
+    --panel: #142137;
+    --control: #233955;
+    --edge: #526d89;
+    --text: #edf4ff;
+    --accent: #5eead4;
+}
+
+html, body {
+    background: var(--base);
+    color: var(--text);
+    accent-color: var(--accent);
+}
+
+a, h1, .position, .instrument-header-name label { color: var(--accent); }
+a:hover { color: white; }
+:focus-visible { outline: 2px solid var(--accent); }
+::selection { background: #5b46ad; color: white; }
+
+.score, .instrument-body, .ui-widget-content {
+    background: var(--panel);
+    color: var(--text);
+    border-color: var(--edge);
+    caret-color: var(--accent);
+}
+
+.instrument, .buttonSet .item, .scorePerfSelection .item .centerMe,
+.prevChordText, .ui-widget.ui-widget-content {
+    border-color: var(--edge);
+}
+
+.button, button, select, option, textarea, input:not([type=range]),
+.instrument-header, .prevChord, .noteLengthSelector, .ui-widget-header,
+.ui-state-default, .ui-widget-content .ui-state-default {
+    background: var(--control);
+    color: var(--text);
+    border-color: var(--edge);
+}
+
+.button:hover, button:hover, .instrument-header:hover, .prevChord:hover {
+    background: #345275;
+}
+
+.button:active, button:active, .selectedPrevChord, .ui-slider .ui-slider-handle {
+    background: var(--accent);
+    color: var(--base);
+}
+
+.button:active a { color: inherit; }
+.play { color: var(--accent); }
+.stop { color: #ffa6b4; }
+.pause { color: #ffda8a; }
+
+.bar { background: #315381; }
+.beat { background: #203b60; border-color: var(--base); }
+.selected { background: #76458c; }
+.highlight { border-color: #ffa6b4; }
+.highlighted-bar { background: #11695f; }
+.curBeat, .highlighted-beat {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--base);
+}
+.curBeat .number, .highlighted-beat .number { color: inherit; }
+
+/* Keep the editors' black canvas strokes visible on a dark surface. */
+canvas, canvas#canvas {
+    background: #ebdec8;
+    filter: invert(1) hue-rotate(180deg);
+    border-color: #ad9276;
+}
+
+/* The chord wheel includes embedded black-on-white artwork. */
+svg#Layer_1 { filter: invert(1) hue-rotate(180deg); }
