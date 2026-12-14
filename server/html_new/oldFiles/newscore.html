@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Your Page Title</title>
+    <style>
+        /* Inline CSS styles */
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f0f0f0;
+            color: #333;
+        }
+        h1 {
+            color: #007BFF;
+        }
+        .score {
+            width: 50%;
+            height: 80%;
+            min-width: 200px;
+            min-height: 200px;
+            resize: both;
+            overflow: auto;
+            border: 1px solid #333;
+            display: flex;
+            flex-wrap: wrap;
+        }
+        .bar {
+            height: 32px;
+            width: auto;
+            background-color: #007BFF;
+            margin: 2px;
+            padding-left: 4px;
+            padding-right: 2px;
+            cursor: move; /* Change cursor to indicate draggable */
+            position: relative; /* Set position to relative for absolute positioning of children */
+            display: flex; /* Ensure flex display is set */
+            flex-wrap: nowrap; /* Prevent wrapping of child elements */
+            align-items: flex-start; /* Align items to the start */
+        }
+        .beat {
+            flex: 0 1 auto;
+            min-width: 36px;
+            height: 85%;
+            white-space: nowrap;
+            overflow: visible;
+            margin-left: 5px;
+            margin-top: 2px;
+            border: 1px solid black;
+            background-color: #007BFF;
+        }
+
+        .selected {
+            background-color: lightcoral; /* Light red color for selected bars */
+        }
+        .number {
+            position: absolute; /* Position the number div absolutely */
+            top: 2px; /* Adjust as needed */
+            left: 2px; /* Adjust as needed */
+            font-size: 12px; /* Keep the existing font size */
+            color: rgb(255, 255, 255); /* Keep the existing color */
+        }
+
+        .edit-input {
+            height: 100%; /* Full height of the beat div */
+            width: 90%; /* Slightly less than full width */
+            border: none;
+            padding: 0;
+            margin: 0;
+            font-size: 16px;
+            text-align: center;
+        }
+
+        .highlighted-bar {
+            background-color: yellow; /* Highlight color for the bar */
+        }
+        .highlighted-beat {
+            background-color: yellow; /* Highlight color for the beat */
+        }
+    </style>
+    <script>
+        let lastSelectedIndex = -1;
+        let highlightedBar = null; // Variable to keep track of the currently highlighted bar
+        let highlightedBeat = null; // Variable to keep track of the currently highlighted beat
+        let copiedBars = []; // Array to hold copied bar elements
+
+        document.addEventListener('DOMContentLoaded', function() {
+            const barsContainer = document.querySelector('.score');
+
+
+
+            for (let i = 0; i < 8; i++) {
+                bar = createBar();
+                barsContainer.appendChild(bar);
+            }
+
+            updateNumbers(); // Initial numbering
+
+
+            // Event listener for deleting selected bars
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Delete' || e.key === 'Backspace') {
+                    const selectedBars = document.querySelectorAll('.bar.selected');
+                    selectedBars.forEach(selectedBar => {
+                        selectedBar.remove();
+                    });
+                    updateNumbers(); // Update numbering after deletion
+                } else if (e.key === '+') {
+                    const selectedBars = document.querySelectorAll('.bar.selected');
+                    const newBar = createBar();
+
+                    if (selectedBars.length > 0) {
+                        const lastSelectedBar = selectedBars[selectedBars.length - 1];
+                        lastSelectedBar.parentNode.insertBefore(newBar, lastSelectedBar.nextSibling);
+                    } else {
+                        const scoreDiv = document.querySelector('.score');
+                        scoreDiv.insertBefore(newBar, scoreDiv.firstChild); // Add before all other bars
+                    }
+                    updateNumbers(); // Update numbering after addition
+                } else if (e.key === 'ArrowRight') { // Add this block for moving selected bars forward
+                    let selectedBars = document.querySelectorAll('.bar.selected');
+                    selectedBars = Array.from(selectedBars).reverse();
+                    selectedBars.forEach(selectedBar => {
+                        if(!selectedBar.previousElementSibling ||!selectedBar.previousElementSibling.classList.contains('selected')){    
+                            let nextBar = selectedBar.nextElementSibling;
+                            while(nextBar && nextBar.classList.contains('selected')){
+                                nextBar = nextBar.nextElementSibling;
+                            }
+                            if (nextBar && nextBar.classList.contains('bar')) {
+                                selectedBar.parentNode.insertBefore(nextBar, selectedBar); // Move next bar before the selected bar
+                            }
+                        }
+                    });
+                    updateNumbers(); // Update numbering after moving
+                 } else if (e.key === 'ArrowLeft') { // Move selected bars backward
+                    const selectedBars = Array.from(document.querySelectorAll('.bar.selected'));
+                    if (selectedBars.length > 0) {
+                        let firstSelectedBar = selectedBars[0];
+                        let previousBar = firstSelectedBar.previousElementSibling;
+
+                        if (previousBar && previousBar.classList.contains('bar')) {
+                            selectedBars.forEach(selectedBar => {
+                                previousBar = selectedBar.previousElementSibling;
+                                const parent = selectedBar.parentNode;
+                                parent.insertBefore(selectedBar, previousBar); // Move each selected bar before the previous bar
+                            });
+                            updateNumbers(); // Update numbering after moving
+                        }
+                    }
+                } else if (e.key === 'Enter') { // Open the first selected element for editing
+                    console.log("enter in score");
+                   
+                } else if (e.key === 'c' && e.ctrlKey) { // Ctrl + C to copy
+                    copySelectedBars();
+                } else if (e.key === 'v' && e.ctrlKey) { // Ctrl + V to paste
+                    pasteCopiedBars();
+                }
+            });
+
+            //runTestTime();
+
+            textToScore("1:1 Gm\n2:1 Fm\n6:2 A M\n8:1 Fm\n9:1 Gm");
+        });
+
+
+        function createBar(){
+            let bar = document.createElement('div');
+                bar.className = 'bar';
+                bar.innerHTML = `<div class="number"></div>
+                                 <div class="beat" contenteditable="true"></div>
+                                 <div class="beat" contenteditable="true"></div>
+                                 <div class="beat" contenteditable="true"></div>
+                                 <div class="beat" contenteditable="true"></div>`; // Create number and beat divs
+                                 bar.setAttribute('draggable', true);
+
+            attachBarEvents(bar);
+            return bar;
+        }
+
+
+        function attachBarEvents(bar){
+            bar.addEventListener('dragstart', (e) => {
+                const selectedBars = document.querySelectorAll('.bar.selected');
+                const selectedTexts = Array.from(selectedBars).map(selectedBar => {
+                    return Array.from(selectedBar.querySelectorAll('.beat')).map(beat => beat.innerText).join(', ');
+                });
+                e.dataTransfer.setData('text/plain', JSON.stringify(selectedTexts));
+                e.dataTransfer.effectAllowed = 'move';
+            });
+
+            bar.addEventListener('dragover', (e) => {
+                e.preventDefault(); // Allow drop
+            });
+
+            bar.addEventListener('drop', (e) => {
+                e.preventDefault();
+                const draggedTexts = JSON.parse(e.dataTransfer.getData('text/plain'));
+                let target = e.target;
+                if(!target.classList.contains('bar')){
+                    target = target.parentNode;
+                }
+                console.log(target);
+                if (target.classList.contains('bar')) {
+                    const parent = target.parentNode;
+                    const targetIndex = Array.from(parent.children).indexOf(target);
+                    const selectedBars = Array.from(parent.querySelectorAll('.bar.selected'));
+
+                    // Insert dragged elements in the order they were selected
+                    /*DO NOT CHANGE THIS CODE*/
+                    selectedBars.forEach(draggedElement => {
+                        console.log(draggedElement);
+                        parent.insertBefore(draggedElement, target);
+                    });
+                    /* END DO NOT CHANGE THIS CODE*/
+
+                    updateNumbers(); // Update numberinshg after drop
+                }
+            });
+
+            bar.addEventListener('click', (e) => {
+                if (e.shiftKey && lastSelectedIndex !== -1) {
+                    // Select range of bars
+                    const bars = document.querySelectorAll('.bar');
+                    const currentIndex = Array.from(bars).indexOf(bar);
+                    const start = Math.min(lastSelectedIndex, currentIndex);
+                    const end = Math.max(lastSelectedIndex, currentIndex);
+                    for (let i = start; i <= end; i++) {
+                        bars[i].classList.add('selected');
+                    }
+                } else {
+                    // Toggle selection of the clicked bar
+                    bar.classList.toggle('selected');
+                }
+                lastSelectedIndex = Array.from(document.querySelectorAll('.bar')).indexOf(bar); // Update last selected index
+            });
+
+            // Add event listener for the beat divs
+            const beats = bar.querySelectorAll('.beat');
+            beats.forEach(beat => {
+                beat.addEventListener('keydown', (e) => {
+                    if (e.key === 'Delete' || e.key === 'Backspace' ||  e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+                        e.stopPropagation(); // Prevent the event from bubbling up
+                    }
+                });
+            });
+            return bar;
+        }
+
+
+        function runTestTime(){
+            let numBars =  document.querySelectorAll('.bar').length;
+            console.log("numBars: " + numBars);
+            let currentBar = 1;
+            let currentBeat = 1;
+            
+            setInterval(() => {
+                console.log("highlighting beat " + currentBeat + " of bar " + currentBar);
+                highlightBeat(currentBar, currentBeat);
+                currentBeat++;
+                if(currentBeat > 4){
+                    currentBar++;
+                    currentBeat = 1;
+                }
+                if(currentBar > numBars){
+                    currentBar = 1;
+                }
+            }, 1000);
+        }
+
+
+        function highlightBeat(barNumber, beatNumber) {
+            // Unhighlight previously highlighted elements
+            if (highlightedBar) {
+                highlightedBar.classList.remove('highlighted-bar'); // Remove highlight class from the previously highlighted bar
+            }
+            if (highlightedBeat) {
+                highlightedBeat.classList.remove('highlighted-beat'); // Remove highlight class from the previously highlighted beat
+            }
+
+            // Find the bar element based on barNumber
+            const bars = document.querySelectorAll('.bar');
+            const bar = bars[barNumber - 1]; // Convert to zero-based index
+
+            if (bar) {
+                // Highlight the specified bar
+                bar.classList.add('highlighted-bar'); // Add highlight class to the bar
+
+                // Find the beat element based on beatNumber
+                const beats = bar.querySelectorAll('.beat');
+                const beat = beats[beatNumber - 1]; // Convert to zero-based index
+
+                if (beat) {
+                    // Highlight the specified beat
+                    beat.classList.add('highlighted-beat'); // Add highlight class to the beat
+                    highlightedBeat = beat; // Update the highlighted beat variable
+                }
+            }
+
+            // Update the highlighted bar variable
+            highlightedBar = bar; // Update the highlighted bar variable
+        }
+
+        // Example usage: highlightBeat(1, 2); // Highlights the second beat of the first bar
+        // Call this function with the specific bar number and beat number you want to highlight
+
+        // Function to copy selected bars
+        function copySelectedBars() {
+            console.log("copying selected bars");
+            const selectedBars = document.querySelectorAll('.bar.selected');
+            copiedBars = Array.from(selectedBars).map(bar => {
+                let clonedBar = bar.cloneNode(true); // Clone the selected bar
+                return clonedBar; // Return the cloned bar
+            });
+        }
+
+        // Function to paste copied bars
+        function pasteCopiedBars() {
+            console.log("pasting copied bars");
+            const barsContainer = document.querySelector('.score');
+            const selectedBars = document.querySelectorAll('.bar.selected');
+            
+            if (selectedBars.length > 0) {
+                const lastSelectedBar = selectedBars[selectedBars.length - 1];
+                copiedBars.forEach(copiedBar => {
+                    const newBar = copiedBar.cloneNode(true); // Clone the copied bar
+                    attachBarEvents(newBar);
+
+                    barsContainer.insertBefore(newBar, lastSelectedBar.nextSibling); // Insert after the last selected bar
+                });
+                updateNumbers(); // Update numbering after pasting
+            }
+        }
+
+        function updateNumbers() {
+                const bars = document.querySelectorAll('.bar');
+                bars.forEach((bar, index) => {
+                    const numberElement = bar.querySelector('.number');
+                    if (numberElement) {
+                        numberElement.innerText = index + 1; // Update the number
+                    } else {
+                        const newNumberElement = document.createElement('div');
+                        newNumberElement.className = 'number';
+                        newNumberElement.innerText = index + 1; // Set the number
+                        bar.appendChild(newNumberElement);
+                    }
+                });
+
+                console.log(scoreToText());
+            }
+
+        function scoreToText() {
+            const bars = document.querySelectorAll('.bar');
+            const lines = []; // Array to hold the formatted lines
+
+            bars.forEach((bar, barIndex) => {
+                const beats = bar.querySelectorAll('.beat');
+                beats.forEach((beat, beatIndex) => {
+                    const textContent = beat.innerText.trim(); // Get the text content of the beat
+                    if (textContent) { // Check if the beat has text content
+                        const line = `${barIndex + 1}:${beatIndex + 1} ${textContent}`; // Format the line
+                        lines.push(line); // Add the line to the array
+                    }
+                });
+            });
+
+            return lines.join('\n'); // Return the formatted lines as a single string
+        }
+
+        function textToScore(text) {
+            const barsContainer = document.querySelector('.score');
+            barsContainer.innerHTML = ''; // Clear existing content in the score div
+
+            const lines = text.trim().split('\n'); // Split the input text into lines
+
+            // Create a map to hold the bars
+            const barsMap = {};
+
+            lines.forEach(line => {
+                const [barBeat, ...contentParts] = line.split(' ');
+                const [barNumber, beatNumber] = barBeat.split(':').map(Number); // Parse bar and beat numbers
+                const textContent = contentParts.join(' '); // Join the remaining parts as text content
+
+                // Create the bar if it doesn't exist
+                if (!barsMap[barNumber]) {
+                    barsMap[barNumber] = createBar(); // Create a new bar
+                    barsContainer.appendChild(barsMap[barNumber]); // Append the new bar to the container
+                }
+
+                // Get the corresponding bar
+                const bar = barsMap[barNumber];
+
+                // Find the existing beat div based on beatNumber
+                const beats = bar.querySelectorAll('.beat');
+                const beatIndex = beatNumber - 1; // Convert to zero-based index
+
+                if (beats[beatIndex]) {
+                    // Set the text content of the existing beat div
+                    beats[beatIndex].innerText = textContent; // Set the text content
+                } else {
+                    // If the beat div does not exist, create it
+                    const beatDiv = document.createElement('div');
+                    beatDiv.className = 'beat';
+                    beatDiv.contentEditable = true; // Make the beat editable
+                    beatDiv.innerText = textContent; // Set the text content
+                    bar.appendChild(beatDiv); // Append the new beat to the bar
+                }
+            });
+
+            updateNumbers(); // Update numbering after creating bars and beats
+        }
+
+        // Example usage: textToScore("1:1 Hello\n1:2 World\n2:1 Foo\n2:2 Bar");
+    </script>
+</head>
+<body>
+    <h1>Welcome to Your Page</h1>
+    <p>This is a basic HTML structure.</p>
+    <div class="score">
+        <!-- Bar elements will be dynamically created in JavaScript -->
+    </div>
+    <!-- Add your content here -->
+</body>
+</html>

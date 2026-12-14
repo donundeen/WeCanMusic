@@ -87,7 +87,7 @@ let transport  = new Transport({db:db});
 let score  = new ScoreReader({db:db});
 let theory = new TheoryEngine({db:db});
 let persistence = new Persistence({db:db});
-let socket =  new SocketServer({db:db});
+let socket =  new SocketServer({db, webInterface: config.webInterface});
 let performance = new Performance({db:db});
 let statusMelodies = new StatusMelodies({db:db});
 

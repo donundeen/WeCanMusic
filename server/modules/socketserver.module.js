@@ -19,6 +19,7 @@ class SocketServer {
     this.websocketPort = 80;
     this.webserverPort = 80;
     this.useHttps = false;
+    this.webInterface = options.webInterface || "old";
     this.defaultWebpage = "index.html";
     this.websocketServer = false;
     this.sockets = [];
@@ -85,8 +86,9 @@ class SocketServer {
       this.db?.log?.(`HTTP server is listening on port ${port}`);
     });
 
-    // Serve static files from the "public" directory
-    const staticPath = path.join(__dirname, '../html');
+    const directory = this.webInterface === "new" ? "html_new" : "html";
+    const staticPath = path.join(__dirname, '..', directory);
+    this.db?.log?.("Serving web interface from " + staticPath);
     this.expressApp.use(express.static(staticPath));
 
     // Handle specific OS detection probes
