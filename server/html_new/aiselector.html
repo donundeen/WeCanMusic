@@ -7,6 +7,7 @@
 <meta http-equiv="Expires" content="0"/>    
 <link rel="stylesheet" href="./css/aiselector.css">
 <script src="./js/jquery-3.7.1.min.js" defer></script>
+        <script src="./js/chordslots.js" defer></script>
 
 <style>
   @import url('/other/NotoMusic-Regular.ttf');
@@ -32,11 +33,11 @@
 <a href="conductor.html">Conductor</a>
 </div>
 <div class="prevChords" role="group" aria-label="Saved chords">
-  <button type="button" class="prevChord" aria-label="Slot 1: double-tap to save the selected chord" aria-pressed="false"></button>
-  <button type="button" class="prevChord" aria-label="Slot 2: double-tap to save the selected chord" aria-pressed="false"></button>
-  <button type="button" class="prevChord" aria-label="Slot 3: double-tap to save the selected chord" aria-pressed="false"></button>
-  <button type="button" class="prevChord" aria-label="Slot 4: double-tap to save the selected chord" aria-pressed="false"></button>
-  <button type="button" class="prevChord" aria-label="Slot 5: double-tap to save the selected chord" aria-pressed="false"></button>
+  <button type="button" class="prevChord" aria-label="Slot 1: Shift-click to save the selected chord" aria-pressed="false"></button>
+  <button type="button" class="prevChord" aria-label="Slot 2: Shift-click to save the selected chord" aria-pressed="false"></button>
+  <button type="button" class="prevChord" aria-label="Slot 3: Shift-click to save the selected chord" aria-pressed="false"></button>
+  <button type="button" class="prevChord" aria-label="Slot 4: Shift-click to save the selected chord" aria-pressed="false"></button>
+  <button type="button" class="prevChord" aria-label="Slot 5: Shift-click to save the selected chord" aria-pressed="false"></button>
 </div>
   <svg id="Layer_1" data-name="Layer 1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 150 2033.19 1328.44">
   <defs>
@@ -153,7 +154,7 @@
   <rect id="halftriplet" class="cls-11" x="1027" y=".5" width="134.52" height="116.13" rx="38.15" ry="38.15" onclick="noteLengthSelected(2, this)"/>
   <rect id="half" class="cls-11" x="1223.12" y=".5" width="134.52" height="116.13" rx="38.15" ry="38.15" onclick="noteLengthSelected(1, this)"/>
 -->
-  <polygon class="cls-11" onclick="setChord('2','minorpentatonic', this)" points="472.45 396.88 434.83 424.21 449.2 468.43 495.7 468.43 510.06 424.21 472.45 396.88"/>
+  <polygon class="cls-11" data-root="2" data-chord="minorpentatonic" points="472.45 396.88 434.83 424.21 449.2 468.43 495.7 468.43 510.06 424.21 472.45 396.88"/>
   <text id="maj5" class="cls-4" onclick="setMajRoot('5')" transform="translate(1356.31 648.85) scale(1.07 1)"><tspan x="0" y="0">V</tspan><tspan class="cls-15" x="43.2" y="0">	</tspan></text>
   <text id="min3" class="cls-4" onclick="setMinRoot('3')" transform="translate(1397.03 385.02) scale(1.07 1)"><tspan x="0" y="0">iii</tspan></text>
   <text id="maj7" class="cls-3" onclick="setMajRoot('7')" transform="translate(1341.62 918.84) scale(1.07 1)"><tspan x="0" y="0">VII</tspan></text>
@@ -165,34 +166,34 @@
   <text id="minb5" class="cls-3" onclick="setMinRoot('b5')" transform="translate(1795.85 742.26) scale(1.07 1)"><tspan x="0" y="0">♭v</tspan></text>
   <text id="min7" class="cls-3" onclick="setMinRoot('7')" transform="translate(1688.54 481.6) scale(1.07 1)"><tspan x="0" y="0">vii</tspan></text>
   <text id="dimb5" class="cls-4" onclick="setDimRoot('b5')" transform="translate(1366.81 252.04) scale(1.07 1)"><tspan x="0" y="0">♭v°</tspan></text>
-  <polygon class="cls-11" onclick="setChord('1','majorpentatonic', this)" points="892.89 724.76 853.7 751.42 868.67 794.56 917.1 794.56 932.07 751.42 892.89 724.76"/>
-  <polygon class="cls-11" onclick="setChord('5','majorpentatonic', this)" points="1287.01 683.62 1249.91 708.86 1264.08 749.71 1309.94 749.71 1324.11 708.86 1287.01 683.62"/>
-  <polygon class="cls-11" onclick="setChord('6','minorpentatonic', this)" points="853.7 415.71 821.93 437.33 834.07 472.31 873.34 472.31 885.47 437.33 853.7 415.71"/>
-  <polygon class="cls-11" onclick="setChord('3','minorpentatonic', this)" points="1305.94 412.59 1274.03 434.3 1286.21 469.44 1325.66 469.44 1337.85 434.3 1305.94 412.59"/>
-  <polygon class="cls-11" onclick="setChord('4','M', this)" points="745.6 713.9 708.6 773.92 782.6 773.92 745.6 713.9"/>
-  <polygon class="cls-11" onclick="setChord('1','M', this)" points="1130.42 707.85 1085.96 779.97 1174.88 779.97 1130.42 707.85"/>
-  <polygon class="cls-11" onclick="setChord('5','M', this)" points="1472.11 694.39 1435.94 753.07 1508.29 753.07 1472.11 694.39"/>
-  <polygon class="cls-11" onclick="setChord('3','m', this)" points="1559.59 418.77 1528.47 469.26 1590.72 469.26 1559.59 418.77"/>
-  <polygon class="cls-11" onclick="setChord('2','m', this)" points="698.1 426.14 666.97 476.64 729.23 476.64 698.1 426.14"/>
-  <text class="cls-7" onclick="setChord('2','m7', this)" transform="translate(661.52 364.98) scale(1.07 1)"><tspan x="0" y="0">7</tspan></text>
-  <text class="cls-7" onclick="setChord('6','m7', this)" transform="translate(1130.42 370.95) scale(1.07 1)"><tspan x="0" y="0">7</tspan></text>
-  <text class="cls-7" onclick="setChord('3','m7', this)" transform="translate(1542.92 370.95) scale(1.07 1)"><tspan x="0" y="0">7</tspan></text>
-  <text class="cls-7" onclick="setChord('5','7', this)" transform="translate(1270.67 566.02) scale(1.07 1)"><tspan x="0" y="0">7</tspan></text>
-  <text class="cls-7" onclick="setChord('1','7', this)" transform="translate(843.56 566.02) scale(1.07 1)"><tspan x="0" y="0">7</tspan></text>
-  <text class="cls-7" onclick="setChord('4','M7', this)" transform="translate(574.88 566.02) scale(1.07 1)"><tspan x="0" y="0">7</tspan></text>
-  <text class="cls-7" onclick="setChord('1','sus4', this)" transform="translate(878.55 668.56) scale(1.07 1)"><tspan x="0" y="0">4</tspan></text>
-  <text class="cls-7" onclick="setChord('3','dim7', this)" transform="translate(661.53 215.44) scale(1.07 1)"><tspan x="0" y="0">7</tspan></text>
-  <polygon class="cls-11" onclick="setChord('3','dim', this)" points="661.53 229.07 630.4 279.57 692.65 279.57 661.53 229.07"/>
-  <polygon class="cls-11" onclick="setChord('b5','dim', this)" points="1566.32 235.21 1535.19 285.7 1597.45 285.7 1566.32 235.21"/>
-  <text class="cls-7" onclick="setChord('7','dim7', this)" transform="translate(1192.67 226.59) scale(1.07 1)"><tspan x="0" y="0">7</tspan></text>
-  <text class="cls-7" onclick="setChord('b5','dim7', this)" transform="translate(1523.28 235.21) scale(1.07 1)"><tspan x="0" y="0">7</tspan></text>
-  <text class="cls-5" onclick="setChord('5','7#9', this)" transform="translate(1477.16 579.31) scale(1.07 1)"><tspan x="0" y="0">#9</tspan></text>
-  <text class="cls-7" onclick="setChord('5','7b9', this)" transform="translate(1435.94 668.56) scale(1.07 1)"><tspan x="0" y="0">♭9</tspan></text>
-  <text class="cls-7" onclick="setChord('6','m6', this)" transform="translate(843.56 370.95) scale(1.07 1)"><tspan x="0" y="0">6</tspan></text>
-  <text class="cls-7" onclick="setChord('3','m6', this)" transform="translate(1290.38 370.95) scale(1.07 1)"><tspan x="0" y="0">6</tspan></text>
-  <text class="cls-7" onclick="setChord('2','m6', this)" transform="translate(440.6 364.98) scale(1.07 1)"><tspan x="0" y="0">6</tspan></text>
-  <text class="cls-7" onclick="setChord('1','M9', this)" transform="translate(1130.42 579.31) scale(1.07 1)"><tspan x="0" y="0">9</tspan></text>
-  <polygon class="cls-11" onclick="setChord('6','m', this)" points="1128.85 426.14 1097.72 476.64 1159.97 476.64 1128.85 426.14"/>
+  <polygon class="cls-11" data-root="1" data-chord="majorpentatonic" points="892.89 724.76 853.7 751.42 868.67 794.56 917.1 794.56 932.07 751.42 892.89 724.76"/>
+  <polygon class="cls-11" data-root="5" data-chord="majorpentatonic" points="1287.01 683.62 1249.91 708.86 1264.08 749.71 1309.94 749.71 1324.11 708.86 1287.01 683.62"/>
+  <polygon class="cls-11" data-root="6" data-chord="minorpentatonic" points="853.7 415.71 821.93 437.33 834.07 472.31 873.34 472.31 885.47 437.33 853.7 415.71"/>
+  <polygon class="cls-11" data-root="3" data-chord="minorpentatonic" points="1305.94 412.59 1274.03 434.3 1286.21 469.44 1325.66 469.44 1337.85 434.3 1305.94 412.59"/>
+  <polygon class="cls-11" data-root="4" data-chord="M" points="745.6 713.9 708.6 773.92 782.6 773.92 745.6 713.9"/>
+  <polygon class="cls-11" data-root="1" data-chord="M" points="1130.42 707.85 1085.96 779.97 1174.88 779.97 1130.42 707.85"/>
+  <polygon class="cls-11" data-root="5" data-chord="M" points="1472.11 694.39 1435.94 753.07 1508.29 753.07 1472.11 694.39"/>
+  <polygon class="cls-11" data-root="3" data-chord="m" points="1559.59 418.77 1528.47 469.26 1590.72 469.26 1559.59 418.77"/>
+  <polygon class="cls-11" data-root="2" data-chord="m" points="698.1 426.14 666.97 476.64 729.23 476.64 698.1 426.14"/>
+  <text class="cls-7" data-root="2" data-chord="m7" transform="translate(661.52 364.98) scale(1.07 1)"><tspan x="0" y="0">7</tspan></text>
+  <text class="cls-7" data-root="6" data-chord="m7" transform="translate(1130.42 370.95) scale(1.07 1)"><tspan x="0" y="0">7</tspan></text>
+  <text class="cls-7" data-root="3" data-chord="m7" transform="translate(1542.92 370.95) scale(1.07 1)"><tspan x="0" y="0">7</tspan></text>
+  <text class="cls-7" data-root="5" data-chord="7" transform="translate(1270.67 566.02) scale(1.07 1)"><tspan x="0" y="0">7</tspan></text>
+  <text class="cls-7" data-root="1" data-chord="7" transform="translate(843.56 566.02) scale(1.07 1)"><tspan x="0" y="0">7</tspan></text>
+  <text class="cls-7" data-root="4" data-chord="M7" transform="translate(574.88 566.02) scale(1.07 1)"><tspan x="0" y="0">7</tspan></text>
+  <text class="cls-7" data-root="1" data-chord="sus4" transform="translate(878.55 668.56) scale(1.07 1)"><tspan x="0" y="0">4</tspan></text>
+  <text class="cls-7" data-root="3" data-chord="dim7" transform="translate(661.53 215.44) scale(1.07 1)"><tspan x="0" y="0">7</tspan></text>
+  <polygon class="cls-11" data-root="3" data-chord="dim" points="661.53 229.07 630.4 279.57 692.65 279.57 661.53 229.07"/>
+  <polygon class="cls-11" data-root="b5" data-chord="dim" points="1566.32 235.21 1535.19 285.7 1597.45 285.7 1566.32 235.21"/>
+  <text class="cls-7" data-root="7" data-chord="dim7" transform="translate(1192.67 226.59) scale(1.07 1)"><tspan x="0" y="0">7</tspan></text>
+  <text class="cls-7" data-root="b5" data-chord="dim7" transform="translate(1523.28 235.21) scale(1.07 1)"><tspan x="0" y="0">7</tspan></text>
+  <text class="cls-5" data-root="5" data-chord="7#9" transform="translate(1477.16 579.31) scale(1.07 1)"><tspan x="0" y="0">#9</tspan></text>
+  <text class="cls-7" data-root="5" data-chord="7b9" transform="translate(1435.94 668.56) scale(1.07 1)"><tspan x="0" y="0">♭9</tspan></text>
+  <text class="cls-7" data-root="6" data-chord="m6" transform="translate(843.56 370.95) scale(1.07 1)"><tspan x="0" y="0">6</tspan></text>
+  <text class="cls-7" data-root="3" data-chord="m6" transform="translate(1290.38 370.95) scale(1.07 1)"><tspan x="0" y="0">6</tspan></text>
+  <text class="cls-7" data-root="2" data-chord="m6" transform="translate(440.6 364.98) scale(1.07 1)"><tspan x="0" y="0">6</tspan></text>
+  <text class="cls-7" data-root="1" data-chord="M9" transform="translate(1130.42 579.31) scale(1.07 1)"><tspan x="0" y="0">9</tspan></text>
+  <polygon class="cls-11" data-root="6" data-chord="m" points="1128.85 426.14 1097.72 476.64 1159.97 476.64 1128.85 426.14"/>
   <text id="dimb7" class="cls-3" onclick="setDimRoot('b7')" transform="translate(1369.85 1130.1) scale(1.07 1)"><tspan x="0" y="0">♭vii°</tspan></text>
   <text id="dimb3" class="cls-3" onclick="setDimRoot('b3')" transform="translate(1688.54 1093.28) scale(1.07 1)"><tspan x="0" y="0">♭iii°</tspan></text>
   <text id="dimb6" class="cls-3" onclick="setDimRoot('b6')" transform="translate(1913.9 706.19) scale(1.07 1)"><tspan x="0" y="0">♭vi°</tspan></text>
@@ -228,14 +229,14 @@
   <rect id="prevchord1" class="cls-12" x="337.88" y="1228.25" width="189.74" height="99.26" rx="18.98" ry="18.98"/>
   <rect id="prevchord2" class="cls-12" x="555.86" y="1227.37" width="189.74" height="99.26" rx="18.98" ry="18.98"/>
 -->
-  <polygon class="cls-11" onclick="setChord('4','majorpentatonic', this)" points="545.68 702.55 514.4 725.28 526.35 762.06 565.02 762.06 576.97 725.28 545.68 702.55"/>
-  <text class="cls-1" onclick="setChord('4','M6', this)" transform="translate(484.48 594.03)"><tspan x="0" y="0">6</tspan></text>
-  <text class="cls-7" onclick="setChord('4','sus4', this)" transform="translate(529.59 680.95) scale(1.07 1)"><tspan x="0" y="0">4</tspan></text>
-  <use onclick="setChord('1','blues', this)" transform="translate(971.23 738.7) scale(.05)" xlink:href="#image"/>
-  <use onclick="setChord('6','blues', this)" transform="translate(974.89 409.53) scale(.05)" xlink:href="#image"/>
-  <use onclick="setChord('2','blues', this)" transform="translate(584.1 385.02) scale(.06)" xlink:href="#image"/>
-  <use onclick="setChord('3','blues', this)" transform="translate(1390.96 401.95) scale(.05)" xlink:href="#image"/>
-  <use onclick="setChord('5','blues', this)" transform="translate(1344.7 690.69) scale(.05)" xlink:href="#image"/>
+  <polygon class="cls-11" data-root="4" data-chord="majorpentatonic" points="545.68 702.55 514.4 725.28 526.35 762.06 565.02 762.06 576.97 725.28 545.68 702.55"/>
+  <text class="cls-1" data-root="4" data-chord="M6" transform="translate(484.48 594.03)"><tspan x="0" y="0">6</tspan></text>
+  <text class="cls-7" data-root="4" data-chord="sus4" transform="translate(529.59 680.95) scale(1.07 1)"><tspan x="0" y="0">4</tspan></text>
+  <use data-root="1" data-chord="blues" transform="translate(971.23 738.7) scale(.05)" xlink:href="#image"/>
+  <use data-root="6" data-chord="blues" transform="translate(974.89 409.53) scale(.05)" xlink:href="#image"/>
+  <use data-root="2" data-chord="blues" transform="translate(584.1 385.02) scale(.06)" xlink:href="#image"/>
+  <use data-root="3" data-chord="blues" transform="translate(1390.96 401.95) scale(.05)" xlink:href="#image"/>
+  <use data-root="5" data-chord="blues" transform="translate(1344.7 690.69) scale(.05)" xlink:href="#image"/>
 
   <!--
   <text class="cls-4" transform="translate(493.36 86.57)"><tspan x="0" y="0" xml:space="preserve">𝅘𝅥𝅮  </tspan></text>
@@ -249,8 +250,8 @@
   <text class="cls-8" onclick="sendMoveCursor(-1, this);" transform="translate(69.33 250.79) scale(.83 1)"><tspan x="0" y="0">&lt;</tspan></text>
   <text class="cls-8" onclick="sendMoveCursor(1, this);" transform="translate(1895.89 249.43) scale(.83 1)"><tspan x="0" y="0" xml:space="preserve"> &gt;</tspan></text>
 -->
-  <use onclick="setChord('4','blues', this)" transform="translate(607.45 728.88) scale(.05)" xlink:href="#image"/>
-  <polygon class="cls-11" onclick="setChord('7','dim', this)" points="1117.08 220.46 1085.96 270.96 1148.21 270.96 1117.08 220.46"/>
+  <use data-root="4" data-chord="blues" transform="translate(607.45 728.88) scale(.05)" xlink:href="#image"/>
+  <polygon class="cls-11" data-root="7" data-chord="dim" points="1117.08 220.46 1085.96 270.96 1148.21 270.96 1117.08 220.46"/>
 </svg>
 
       <script src="./js/aiselector.js" type="text/javascript" defer></script> 

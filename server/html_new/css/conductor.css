@@ -46,8 +46,31 @@ div{
     max-width: 100%;
 }
 
+.scoreEditor .beat.selected-beat {
+    outline: 2px solid var(--accent, white);
+    outline-offset: -2px;
+}
+
+.scoreEditor .prevChords {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 6px;
+}
+
+.scoreEditor .prevChord {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 44px;
+    font: inherit;
+    border-radius: 10px;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
 .scoreEditor {
     display: flex;
+    flex-direction: column;
     justify-content: flex-start;
     width: 100%;
 }

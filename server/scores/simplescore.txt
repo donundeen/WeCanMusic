@@ -1,5 +1,12 @@
-1:1 G M
-2:1 F m
-2:4 E m
-4:1 B m
-5:4 tostart
+1:2 E m
+1:3 G M
+1:4 B m
+2:2 B m
+3:1 G M
+3:2 G M
+4:1 E m
+5:2 B m
+5:3 D minorpentatonic
+6:2 B m
+9:2 B m
+11:4 tostart

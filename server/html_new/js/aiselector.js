@@ -92,7 +92,7 @@ function rotateWheel(index) {
 
 function transpose(index) {
     rotateWheel(index);
-    if (currentChord) {
+    if (currentChord?.element) {
         setChord(currentChord.root, currentChord.value, currentChord.element);
     }
 }
@@ -120,6 +120,7 @@ function markSelectedObj(obj){
         selectedElem.style.fill = prevFill;
     }
     selectedElem = obj;
+    if (!obj) return;
     obj.classList.add("selectedChord");
     prevFill = obj.style.fill;
     prevStroke = obj.style.stroke;
@@ -134,41 +135,70 @@ function selectSlot(active) {
     }
 }
 
-function setChord(root, value, element, slot = null) {
+function wheelChord(root, value, element) {
     const note = currentMajWheel[numFifths.indexOf(root)];
     const label = note + " " + value;
-    currentChord = { root, value, element, label, tonic: currentMajWheel[0] };
-    markSelectedObj(element);
-    selectSlot(slot);
-    message("chord", label.replace("♭", "b"));
+    return { root, value, element, label, tonic: currentMajWheel[0] };
 }
 
+function setChord(root, value, element, slot = null) {
+    currentChord = wheelChord(root, value, element);
+    markSelectedObj(element);
+    selectSlot(slot);
+    message("chord", currentChord.label.replace("♭", "b"));
+}
+
+const wheelElements = Array.from(document.querySelectorAll("[data-chord]"));
+for (const element of wheelElements) {
+    element.addEventListener("click", () => setChord(element.dataset.root, element.dataset.chord, element));
+}
+
+const touchSaves = new Map();
 slots.forEach((slot, index) => {
     let saved = null;
-    let firstTap = null;
-    slot.title = "Double-tap to save the selected chord";
+    const save = bindChordSlot(index, chord => {
+        saved = chord;
+        slot.textContent = chord?.label || "";
+        slot.title = (chord ? "Tap to play " + chord.label + ". " : "") + "Shift-click to save the selected chord, or touch a chord and this box together";
+        slot.setAttribute("aria-label", "Slot " + (index + 1) + ": " + slot.title);
+        if (slot.getAttribute("aria-pressed") === "true") selectSlot(null);
+    });
 
-    // Click works for mouse, touch and keyboard. Only empty slots wait for a pair.
-    slot.addEventListener("click", event => {
-        if (saved) {
-            // Rotate silently so the previously selected chord isn't sent first.
-            rotateWheel(currentMajWheel.indexOf(saved.tonic));
-            setChord(saved.root, saved.value, saved.element, slot);
+    function playSaved() {
+        if (!saved.element && saved.root) {
+            saved.element = wheelElements.find(el =>
+                el.dataset.root === saved.root && el.dataset.chord === saved.value);
+        }
+        if (!saved.element) {
+            // Score chords can have spellings or qualities outside the wheel.
+            currentChord = saved;
+            markSelectedObj(null);
+            selectSlot(slot);
+            message("chord", saved.label.replace("♭", "b"));
             return;
         }
-        if (!currentChord) return;
-        if (!firstTap || firstTap.chord !== currentChord || event.timeStamp - firstTap.time > 400) {
-            firstTap = { time: event.timeStamp, chord: currentChord };
-            return;
-        }
-        saved = currentChord;
-        firstTap = null;
-        slot.textContent = saved.label;
-        slot.title = "Tap to play " + saved.label;
-        slot.setAttribute("aria-label", "Slot " + (index + 1) + ": play " + saved.label);
+        // Rotate silently so the previously selected chord isn't sent first.
+        rotateWheel(currentMajWheel.indexOf(saved.tonic));
+        setChord(saved.root, saved.value, saved.element, slot);
+    }
+
+    function storeChord(chord) {
+        if (!chord) return;
+        currentChord = chord;
+        markSelectedObj(chord.element);
+        save(chord);
         selectSlot(slot);
+    }
+
+    touchSaves.set(slot, element => {
+        storeChord(wheelChord(element.dataset.root, element.dataset.chord, element));
+    });
+    slot.addEventListener("click", event => {
+        if (event.shiftKey) storeChord(currentChord);
+        else if (saved) playSaved();
     });
 });
+bindChordTouches(touchSaves, "[data-chord]");
 
 function sendNoteLength(noteLength, noteFract){
     if(wsReady){
