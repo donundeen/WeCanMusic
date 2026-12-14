@@ -1,5 +1,10 @@
 const { performance } = require("perf_hooks");
 
+// Advance from the original deadline, skipping elapsed slots after a stall.
+function advanceDeadline(deadline, period, now) {
+    return deadline + (Math.floor((now - deadline) / period) + 1) * period;
+}
+
 class Transport {
     constructor(options) {
         this.db = false;
@@ -12,7 +17,7 @@ class Transport {
         this.bar = false;
         this.beat = false;
         this.interval = false;
-        this.nextBeatAt = 0;
+        this.nextBeatAt = Infinity;
         this.tick = this.tick.bind(this);
         this.noteLengths = {};
         this.noteLengthValues = [];
@@ -69,12 +74,15 @@ class Transport {
         if (!Number.isFinite(period) || period <= 0) return;
 
         if (this.interval && period !== this.noteLengths.QN) {
-            // Preserve the fraction of the current beat remaining at a tempo change.
+            // Scale all remaining durations around the same instant.
             const now = performance.now();
-            const remaining = Math.max(0, this.nextBeatAt - now) / this.noteLengths.QN;
-            this.nextBeatAt = now + remaining * period;
-            clearTimeout(this.interval);
-            this.scheduleBeat();
+            const ratio = period / this.noteLengths.QN;
+            const rescale = deadline => now + Math.max(0, deadline - now) * ratio;
+            this.nextBeatAt = rescale(this.nextBeatAt);
+            for (const slot of this.quantizeIntervals) {
+                slot.nextAt = rescale(slot.nextAt);
+            }
+            this.scheduleTick();
         }
         this.bpm = bpm;
         this.setNoteLengths();
@@ -90,7 +98,7 @@ class Transport {
         this.noteLengths.N16 = this.noteLengths.QN / 4;
         this.noteLengths.QN3 = this.noteLengths.HN / 3;
         this.noteLengths.HN3 = this.noteLengths.WN / 3;
-        this.noteLengthValues.N83 = this.noteLengthValues.QN / 3;
+        this.noteLengths.N83 = this.noteLengths.QN / 3;
         this.noteLengthValues.push(this.noteLengths.QN);
         this.noteLengthValues.push(this.noteLengths.WN);
         this.noteLengthValues.push(this.noteLengths.HN);
@@ -98,7 +106,7 @@ class Transport {
         this.noteLengthValues.push(this.noteLengths.N16);
         this.noteLengthValues.push(this.noteLengths.QN3);
         this.noteLengthValues.push(this.noteLengths.HN3);
-        this.noteLengthValues.push(this.noteLengthValues.N83);
+        this.noteLengthValues.push(this.noteLengths.N83);
         this.noteLengthValues.sort(function(a, b){return a - b});        
     }  
 
@@ -120,64 +128,78 @@ class Transport {
         }        
     }
 
-    scheduleBeat() {
-        const delay = this.nextBeatAt - performance.now();
-        this.interval = setTimeout(this.tick, Math.min(2147483647, Math.max(1, delay)));
+    scheduleTick() {
+        clearTimeout(this.interval);
+        let deadline = this.nextBeatAt;
+        for (const slot of this.quantizeIntervals) {
+            deadline = Math.min(deadline, slot.nextAt);
+        }
+        const delay = deadline - performance.now();
+        this.interval = Number.isFinite(delay)
+            ? setTimeout(this.tick, Math.min(2147483647, Math.max(1, delay)))
+            : false;
     }
 
     tick() {
-        const late = performance.now() - this.nextBeatAt;
-        if (late < 0) {
-            // Node truncates fractional timer delays.
-            this.scheduleBeat();
-            return;
+        // Allow one nanosecond of rounding error where triplets meet beats.
+        const now = performance.now() + 1e-6;
+        const beatDue = now >= this.nextBeatAt;
+        if (beatDue) {
+            this.nextBeatAt = advanceDeadline(this.nextBeatAt, this.noteLengths.QN, now);
         }
 
-        // Skip elapsed timer slots after a stall, but keep score beats consecutive.
-        const period = this.noteLengths.QN;
-        const missed = Math.floor(late / period);
-        this.nextBeatAt += (missed + 1) * period;
-        this.scheduleBeat();
-        this.onBeat();
+        const slots = this.quantizeIntervals;
+        let due = 0;
+        for (const slot of slots) {
+            if (now >= slot.nextAt) {
+                slot.nextAt = advanceDeadline(slot.nextAt, this.noteLengths[slot.name], now);
+                due++;
+            }
+        }
+
+        // Early timer wakeups simply reschedule. Arm before callbacks so they
+        // can pause, stop or change tempo without leaving an extra timer.
+        this.scheduleTick();
+        if (beatDue) this.onBeat();
+        for (let i = 0; i < due && slots === this.quantizeIntervals; i++) {
+            this.onQuantize();
+        }
     }
 
     start() {
-        if (!this.interval) {
-            if (this.noteLengths.QN) {
-                this.db?.log?.("Starting " + this.noteLengths.QN);
-                this.nextBeatAt = performance.now() + this.noteLengths.QN;
-                this.scheduleBeat();
-            } else {
-                this.db?.log?.("no BPM set");
-                this.db?.log?.(this);
-            }
+        const startedAt = performance.now();
+        if (!Number.isFinite(this.nextBeatAt) && this.noteLengths.QN) {
+            this.nextBeatAt = startedAt + this.noteLengths.QN;
         }
-        if (this.startCallback) {
-            this.startCallback(this);
-        }
-        this.startQuantize();
+        if (this.startCallback) this.startCallback(this);
+        this.startQuantize(startedAt);
     }
 
-    startQuantize(){
-        if(this.quantizeTime){
-            this.stopQuantize();
-            for(let quantizeTime of this.quantizeTime){
-                this.quantizeIntervals.push(setInterval((function () { this.onQuantize(); }).bind(this), this.noteLengths[quantizeTime]));
-            }
-        }
-    }
-
-    stopQuantize(){
-        // Clear all intervals in the quantize_intervals array
-        for (let interval of this.quantizeIntervals) {
-            clearInterval(interval);
-        }
+    startQuantize(startedAt = performance.now()) {
+        const origin = Number.isFinite(this.nextBeatAt)
+            ? this.nextBeatAt - this.noteLengths.QN
+            : startedAt;
         this.quantizeIntervals = [];
+        const names = typeof this.quantizeTime === "string"
+            ? [this.quantizeTime] : this.quantizeTime || [];
+        for (const name of names) {
+            const period = this.noteLengths[name];
+            if (Number.isFinite(period) && period > 0) {
+                const nextAt = advanceDeadline(origin, period, Math.max(origin, startedAt));
+                this.quantizeIntervals.push({ name, nextAt });
+            }
+        }
+        this.scheduleTick();
+    }
+
+    stopQuantize() {
+        this.quantizeIntervals = [];
+        this.scheduleTick();
     }
 
     stop() {
-        clearTimeout(this.interval);
-        this.interval = false;
+        this.nextBeatAt = Infinity;
+        this.stopQuantize();
         this.reset();
         if (this.stopCallback) {
             this.stopCallback(this);
@@ -185,8 +207,8 @@ class Transport {
     }
 
     pause() {
-        clearTimeout(this.interval);
-        this.interval = false;
+        this.nextBeatAt = Infinity;
+        this.stopQuantize();
         if (this.pauseCallback) {
             this.pauseCallback(this);
         }
