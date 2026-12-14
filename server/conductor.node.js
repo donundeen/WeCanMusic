@@ -60,7 +60,7 @@ if(process.argv.includes("--filter")){
 /////////////////////////////////////
 // SET UP THE MODULE OBJECTS
 // transport generates beat messges
-const Transport    = require("./modules/transport.module.js");
+const Transport    = require("./modules/rttransport.module.js");
 // Score reader outputs messages at timed intervals
 const ScoreReader  = require("./modules/scorereader.module.js");
 // thoeryEngine generates lists of notes from theory terms (eg A MINORPENTATONIC)
