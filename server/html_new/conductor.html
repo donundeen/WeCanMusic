@@ -87,9 +87,12 @@
                     <span class="synthStatus" role="status">FluidSynth · Checking…</span>
                 </summary>
                 <div class="synthBody">
-                    <label class="fontPicker">SoundFont
-                        <select class="soundfontSelect" disabled></select>
-                    </label>
+                    <div class="fontPicker">SoundFont
+                        <select class="soundfontSelect" aria-label="SoundFont" disabled></select>
+                        <button type="button" class="uploadSoundfont" title="Upload a SoundFont">Upload</button>
+                        <input type="file" class="soundfontFile" accept=".sf2,.sf3" hidden>
+                    </div>
+                    <small class="uploadStatus" role="status"></small>
                     <small class="soundfontStatus" role="status"></small>
                     <span class="synthMessage" role="status"></span>
                     <button type="button" class="restartSynth" hidden disabled>Restart FluidSynth</button>

@@ -135,7 +135,8 @@ class FluidSynth {
         const drivers = this.platform === "darwin"
             ? ["-a", "coreaudio", "-m", "coremidi"]
             : ["-a", "pulseaudio", "-m", "alsa_seq"];
-        const args = ["-i", ...(this.config.fluidArgs || drivers).map(String), font];
+        const args = [...(this.config.fluidArgs || drivers).map(String), font];
+        if (this.platform !== "darwin") args.unshift("-i");
 
         // Only stop a single, exact-name instance owned by the conductor user.
         if (pids.length) {
@@ -150,7 +151,11 @@ class FluidSynth {
 
     launch(binary, args) {
         return new Promise((resolve, reject) => {
-            const child = spawn(binary, args, { detached: true, stdio: "ignore" });
+            // FluidSynth 2.6.4 on macOS can exit immediately with -i. Keep its
+            // console open on a private pipe while the conductor is running.
+            const stdio = this.platform === "darwin" ? ["pipe", "ignore", "ignore"] : "ignore";
+            const child = spawn(binary, args, { detached: true, stdio });
+            child.stdin?.unref();
             child.once("error", () => reject(new Error("Unable to launch FluidSynth.")));
             child.once("spawn", () => { child.unref(); resolve(); });
         });

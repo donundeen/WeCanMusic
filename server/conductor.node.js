@@ -157,6 +157,7 @@ const soundfonts = new SoundfontLibrary({
     directory: config.soundfontDir, synth: fluidSynth, orchestra, socket
 });
 performance.soundfonts = soundfonts;
+socket.uploadSoundfont = require("./modules/soundfont-upload.module.js")(soundfonts);
 midiHardwareEngine.onSynthConnected = () => orchestra.resendInstrumentsBankProgramChannel();
 
 websocketRouter = new WebsocketRouter({

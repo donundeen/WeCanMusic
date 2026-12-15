@@ -300,5 +300,7 @@ div{
     border-radius: 7px;
     padding: 7px;
 }
+.synthPanel .uploadStatus,
 .synthPanel .soundfontStatus { width: 100%; overflow-wrap: anywhere; }
+.synthPanel .uploadStatus:empty,
 .synthPanel .soundfontStatus:empty { display: none; }

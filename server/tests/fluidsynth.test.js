@@ -95,7 +95,9 @@ for (const platform of ["darwin", "linux"]) {
             assert.equal(pid, 0);
             assert.equal(binary, "/usr/bin/fluidsynth");
             const drivers = platform === "darwin" ? ["coreaudio", "coremidi"] : ["pulseaudio", "alsa_seq"];
-            assert.deepEqual(args, ["-i", "-a", drivers[0], "-m", drivers[1], __filename]);
+            const expected = ["-a", drivers[0], "-m", drivers[1], __filename];
+            if (platform === "linux") expected.unshift("-i");
+            assert.deepEqual(args, expected);
             pid = 322;
         };
         await synth.restart();

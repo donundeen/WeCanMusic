@@ -6,6 +6,31 @@ function connectSynth(message, currentPerformance) {
 
     const select = panel.querySelector(".soundfontSelect");
     const note = panel.querySelector(".soundfontStatus");
+    const upload = panel.querySelector(".uploadSoundfont");
+    const picker = panel.querySelector(".soundfontFile");
+    const uploadStatus = panel.querySelector(".uploadStatus");
+    upload.onclick = () => picker.click();
+    picker.onchange = async () => {
+        const file = picker.files[0];
+        if (!file) return;
+        picker.value = "";
+        upload.disabled = true;
+        uploadStatus.textContent = "Uploading " + file.name + "…";
+        try {
+            const response = await fetch("/soundfonts?name=" + encodeURIComponent(file.name), {
+                method: "PUT", body: file
+            });
+            const result = await response.json();
+            uploadStatus.textContent = response.ok
+                ? "Uploaded " + result.name + ". Select it to use it."
+                : result.error;
+        } catch {
+            uploadStatus.textContent = "Upload failed. Check the connection and try again.";
+        } finally {
+            upload.disabled = false;
+        }
+    };
+
     let busy = false;
     let changing = false;
     let available = false;
