@@ -12,6 +12,18 @@ The Raspberry Pi Server does these things:
 - Runs a local MIDI synth, which can play notes sent from networked devices, or can process raw sensor values from devices that can't create their own MIDI notes. These notes can be played from the Rpi's audio out, a USB Midi Cable, or through a bluetooth speaker
 - Can send raw MIDI notes to hardware synths connected via USB->MIDI interfaces.
 
+## Score looping
+
+The last measure is reserved for `tostart`. The editor keeps it after all editable measures, including empty ones. For example, a four-measure score ends with `5:1 tostart` in the file. Playback goes directly from measure 4 beat 4 to measure 1 beat 1.
+
+## Score tempo
+
+The conductor saves the tempo on the first line of the score file, for example `# bpm: 120`. The editor shows only the measures. Changing BPM or tapping a tempo updates the active score, and duplicating a score copies its tempo.
+
+A score’s BPM takes precedence over the performance and session settings. Performances that share a score also share its tempo. Duplicate the score if you need a different tempo for another performance.
+
+Older scores without a BPM line keep the live tempo when selected directly. Loading them through a performance or restarting uses the performance or session tempo. Editing the score or changing BPM adds the header.
+
 ## RPI Setup
 
 - Get a Pi. I use a Pi4, but you can probably use a pi 3

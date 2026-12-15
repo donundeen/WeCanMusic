@@ -124,10 +124,16 @@ module.exports = class WebsocketRouter {
     }
 
     const changePerformance = update => performance ? performance.change(update) : update();
+    const applyBpm = bpm => {
+      transport.updateBpm(bpm);
+      orchestra.allInstrumentSetValue("bpm", bpm);
+      socket.sendMessage("bpm", transport.bpm);
+    };
 
     for (const action of ["loadScore", "saveScore", "duplicateScore", "renameScore", "deleteScore", "createScore"]) {
       this._routeFromWebsocket(msg, action, data => {
         score.run(action, data, async () => {
+          if (score.bpm && score.bpm !== transport.bpm) applyBpm(score.bpm);
           if (performance) await performance.autosave().catch(error => performance.reportError(error));
         }).then(result => {
           if (action === "saveScore") {
@@ -167,10 +173,17 @@ module.exports = class WebsocketRouter {
     this._routeFromWebsocket(msg, "setBpm", function (msg) {
       const bpm = msg?.bpm;
       if (!Number.isInteger(bpm) || bpm < 1 || bpm > 999) return;
-      changePerformance(() => {
-        transport.updateBpm(bpm);
-        orchestra.allInstrumentSetValue("bpm", bpm);
-        socket.sendMessage("bpm", transport.bpm);
+      changePerformance(async () => {
+        if (score?.scoreFilename) {
+          try {
+            await score.saveBpm(bpm);
+          } catch (error) {
+            socket.sendMessage("scoreError", { action: "setBpm", reason: "Could not save score tempo." });
+            socket.sendMessage("bpm", transport.bpm);
+            return;
+          }
+        }
+        applyBpm(bpm);
       });
     });
 

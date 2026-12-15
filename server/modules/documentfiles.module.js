@@ -1,5 +1,6 @@
 const fs = require("node:fs/promises");
 const path = require("node:path");
+const { randomUUID } = require("node:crypto");
 
 function file(dir, name) {
     if (typeof name !== "string" || !name.trim() || name.startsWith(".") ||
@@ -48,4 +49,14 @@ async function rename(dir, name, newName) {
     return newName;
 }
 
-module.exports = { file, list, duplicate, rename };
+async function replace(destination, text) {
+    const temp = path.join(path.dirname(destination), "." + randomUUID());
+    try {
+        await fs.writeFile(temp, text, { flag: "wx" });
+        await fs.rename(temp, destination);
+    } finally {
+        await fs.rm(temp, { force: true });
+    }
+}
+
+module.exports = { file, list, duplicate, rename, replace };

@@ -22,7 +22,7 @@ class NewScore {
 
     snapshot() {
         // The score format omits trailing empty measures.
-        return { text: this.scoreToText(), bars: this.barsContainer.children.length };
+        return { text: this.scoreToText(), bars: this.barsContainer.querySelectorAll(".bar").length };
     }
 
     resetHistory() {
@@ -446,7 +446,21 @@ class NewScore {
     }
 
     updateNumbers() {
+        if (this.loadedName && !this.barsContainer.querySelectorAll(".bar").length) {
+            this.barsContainer.insertBefore(this.createBar(), this.loopBar?.parentNode ? this.loopBar : null);
+        }
         const bars = this.barsContainer.querySelectorAll('.bar');
+        if (this.loadedName) {
+            // Separate from editable bars so moves, drag/drop and paste cannot displace it.
+            if (!this.loopBar) {
+                this.loopBar = document.createElement("div");
+                this.loopBar.className = "loopBar";
+                this.loopBar.textContent = "tostart";
+                this.loopBar.title = "Return to the first measure";
+            }
+            this.loopBar.dataset.measure = bars.length + 1;
+            if (this.barsContainer.lastElementChild !== this.loopBar) this.barsContainer.appendChild(this.loopBar);
+        }
         bars.forEach((bar, index) => {
             const numberElement = bar.querySelector('.number');
             if (numberElement) {

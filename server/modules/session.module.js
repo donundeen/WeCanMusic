@@ -32,7 +32,7 @@ async function restoreSession({ persistence, performance, defaultScore, defaultB
             await score.applyAction("startup", defaultScore);
         }
         const bpm = validBpm(saved.bpm) ? saved.bpm : loaded?.data.transport.bpm ?? defaultBpm;
-        transport.updateBpm(bpm);
+        transport.updateBpm(score.bpm ?? bpm);
         orchestra.bpm = transport.bpm;
     });
 

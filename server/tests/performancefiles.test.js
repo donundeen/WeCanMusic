@@ -11,13 +11,13 @@ const Router = require("../modules/router.websocketrouter.module.js");
 async function fixture(t) {
     const dir = await fs.mkdtemp(path.join(os.tmpdir(), "wcm-performances-"));
     t.after(() => fs.rm(dir, { recursive: true, force: true }));
-    const score = new Score({});
+    const transport = new Transport({});
+    const score = new Score({ transport });
     score.scoreDir = path.join(dir, "scores");
     await fs.mkdir(score.scoreDir);
     await fs.writeFile(score.file("A"), "1:1 C M");
     await fs.writeFile(score.file("B"), "1:1 D m");
     await score.run("loadScore", "A");
-    const transport = new Transport({});
     transport.updateBpm(120);
     const orchestra = {
         configPropMap: {}, allInstrumentSetValue() {},
@@ -66,7 +66,7 @@ test("BPM, UDP and score changes save in order before a performance switch", asy
     send("loadPerformance", "Set2.json");
     await score.pending;
     assert.equal((await read("Set.json")).score.scoreFilename, "Bridge");
-    assert.equal(transport.bpm, 96);
+    assert.equal(transport.bpm, 150); // Set2 now references A, which was saved at 150.
     assert.equal(orchestra.volume, 0);
     assert.equal(score.scoreFilename, "A");
     assert.equal(score.scoreText, "1:1 C M");

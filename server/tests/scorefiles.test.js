@@ -29,9 +29,9 @@ test("rapid autosaves precede duplication, which skips existing versions and bec
     router._onMessage({ address: "duplicateScore", data: { scoreName } });
     await score.pending;
     assert.equal(score.scoreFilename, "Song3.txt");
-    assert.equal(await fs.readFile(score.file(scoreName), "utf8"), "1:1 F m");
+    assert.equal(await fs.readFile(score.file(scoreName), "utf8"), "1:1 F m\n2:1 tostart");
     assert.equal(await fs.readFile(score.file("Song2.txt"), "utf8"), "1:1 G M");
-    assert.equal(await fs.readFile(score.file("Song3.txt"), "utf8"), "1:1 F m");
+    assert.equal(await fs.readFile(score.file("Song3.txt"), "utf8"), "1:1 F m\n2:1 tostart");
     assert.equal(messages[0].data.editorId, "mine");
     assert.equal(messages[2].data.scoreName, "Song3.txt");
     await score.run("duplicateScore", { scoreName: "Song3.txt" });
@@ -61,7 +61,7 @@ test("load, rename and delete keep the active filename and content together", as
     assert.equal(score.scoreText, "");
     await score.run("createScore", { newName: "Fresh.txt" });
     await score.run("saveScore", { scoreName: "Fresh.txt", text: "1:1 A m" });
-    assert.equal(await fs.readFile(score.file("Fresh.txt"), "utf8"), "1:1 A m");
+    assert.equal(await fs.readFile(score.file("Fresh.txt"), "utf8"), "1:1 A m\n2:1 tostart");
 });
 
 test("performance loads use the score queue and missing references leave the current score intact", async t => {
@@ -222,3 +222,39 @@ for (const root of ["html", "html_new"]) {
         assert.equal(sent[2].data.scoreName, "B.txt");
     });
 }
+
+test("automatic tostart follows the music and preserves empty measures across saves", async t => {
+    const score = await fixture(t);
+    const scoreName = score.scoreFilename;
+    assert.equal(score.loopBar, 2);
+    await score.run("saveScore", { scoreName, text: "1:1 C M\n2:1 tostart\n3:4 G m tostart\n5:1 tostart" });
+    assert.equal(score.scoreText, "1:1 C M\n3:4 G m\n4:1");
+    assert.equal(score.loopBar, 5);
+    await score.run("loadScore", scoreName);
+    await score.saveBpm(130);
+    await score.run("duplicateScore", { scoreName });
+    const saved = await fs.readFile(score.file(score.scoreFilename), "utf8");
+    assert.equal(saved, "# bpm: 130\n1:1 C M\n3:4 G m\n4:1\n5:1 tostart");
+    await score.run("loadScore", score.scoreFilename);
+    assert.equal(score.loopBar, 5);
+});
+
+test("the final measure loops on the same tick without skipping the first or last chord", async t => {
+    const score = await fixture(t);
+    const Transport = require("../modules/rttransport.module.js");
+    const transport = new Transport({});
+    const chords = [];
+    const positions = [];
+    score.setMessageCallback(command => chords.push(command));
+    transport.setBeatCallback((count, bar, beat) => {
+        if (score.onBeat(count, bar, beat, transport)) return transport.onBeat();
+        positions.push([bar, beat]);
+    });
+    await score.run("saveScore", { scoreName: score.scoreFilename, text: "1:1 C\n2:4 G" });
+    for (let i = 0; i < 9; i++) transport.onBeat();
+    assert.deepEqual(positions.slice(-2), [[2, 4], [1, 1]]);
+    assert.deepEqual(chords, ["C", "G", "C"]);
+    assert.equal(transport.beatCount, 1);
+    transport.onBeat();
+    assert.equal(transport.beat, 2);
+});

@@ -134,16 +134,24 @@ for (const root of ["html", "html_new"]) {
         const container = {
             children: [],
             set innerHTML(value) { this.children = []; },
+            get lastElementChild() { return this.children.at(-1); },
             addEventListener(event, handler) { this[event] = handler; },
-            appendChild(bar) { this.children.push(bar); },
+            appendChild(child) { this.children.push(child); },
+            insertBefore(child, ref) {
+                this.children.splice(ref ? this.children.indexOf(ref) : this.children.length, 0, child);
+            },
             focus() { this.focusin(); },
             querySelectorAll(selector) {
-                if (selector === ".bar") return this.children;
-                if (selector === ".beat") return this.children.flatMap(bar => bar.beats);
+                const bars = this.children.filter(child => child.beats);
+                if (selector === ".bar") return bars;
+                if (selector === ".beat") return bars.flatMap(bar => bar.beats);
                 return [];
             }
         };
-        const document = { getElementById: () => container, addEventListener() {} };
+        const document = {
+            getElementById: () => container, addEventListener() {},
+            createElement: () => ({ dataset: {} })
+        };
         const source = fs.readFileSync(require.resolve("../" + root + "/js/classes/scoreeditor.js"), "utf8");
         const score = vm.runInNewContext(source + "\nnew NewScore('score')", { document });
         score.createBar = () => ({
@@ -166,20 +174,29 @@ for (const root of ["html", "html_new"]) {
         commandZ();
         commandZ(true);
         assert.deepEqual(saves, ["1:1 C M", "1:1 D m"]);
-        container.appendChild(score.createBar());
+        assert.equal(container.lastElementChild.textContent, "tostart");
+        assert.equal(container.lastElementChild.dataset.measure, 2);
+        container.insertBefore(score.createBar(), score.loopBar);
+        score.updateNumbers();
+        assert.equal(container.lastElementChild.dataset.measure, 3);
         score.scoreChanged();
         assert.equal(score.scoreToText(true), "1:1 D m\n2:1");
         score.loadScore("a", "1:1 D m");
         commandZ();
-        assert.equal(container.children.length, 1);
+        assert.equal(container.querySelectorAll(".bar").length, 1);
+        assert.equal(container.lastElementChild.dataset.measure, 2);
         commandZ(true);
-        assert.equal(container.children.length, 2);
+        assert.equal(container.querySelectorAll(".bar").length, 2);
+        assert.equal(container.lastElementChild.dataset.measure, 3);
         container.children = [];
+        score.updateNumbers();
         score.scoreChanged();
         commandZ();
-        assert.equal(container.children.length, 2);
+        assert.equal(container.querySelectorAll(".bar").length, 2);
+        assert.equal(container.lastElementChild.dataset.measure, 3);
         commandZ(true);
-        assert.equal(container.children.length, 0);
+        assert.equal(container.querySelectorAll(".bar").length, 1);
+        assert.equal(container.lastElementChild.dataset.measure, 2);
         commandZ();
         container.children[0].beats[0].innerText = "F 7";
         score.scoreChanged();

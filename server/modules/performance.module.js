@@ -1,5 +1,4 @@
 const fs = require("node:fs/promises");
-const { randomUUID } = require("node:crypto");
 const documents = require("./documentfiles.module.js");
 
 class Performance {
@@ -52,13 +51,7 @@ class Performance {
         if (text === JSON.stringify(this.saved, null, 2)) return;
         const file = this.file(this.performanceFile);
         if (!(await fs.lstat(file)).isFile()) throw new Error("Invalid performance file.");
-        const temp = this.performanceDir + "/." + randomUUID();
-        await fs.writeFile(temp, text, { flag: "wx" });
-        try {
-            await fs.rename(temp, file);
-        } finally {
-            await fs.rm(temp, { force: true });
-        }
+        await documents.replace(file, text);
         this.saved = data;
         this.onSaved?.(this.performanceFile);
     }
@@ -66,7 +59,7 @@ class Performance {
     // Score and performance operations share a queue so a switch cannot overtake a save.
     change(update) {
         return this.score.enqueue(async () => {
-            update();
+            await update();
             await this.autosave();
         }).catch(error => this.reportError(error));
     }
@@ -90,8 +83,8 @@ class Performance {
         }
         const scoreName = data.score.scoreFilename;
         try {
-            const text = scoreName === null ? "" : await this.score.read(scoreName);
-            return { data, text };
+            const score = scoreName === null ? { text: "", bpm: null } : await this.score.read(scoreName);
+            return { data, ...score };
         } catch (error) {
             if (error.code !== "ENOENT") throw error;
             return { data, text: "", missingScore: scoreName };
@@ -105,7 +98,11 @@ class Performance {
         if (!loaded) return;
         this.score.scoreFilename = this.missingScore ? null : loaded.data.score.scoreFilename;
         this.score.scoreText = loaded.text;
-        this.transport.loadPerformanceData(loaded.data.transport);
+        this.score.bpm = loaded.bpm ?? null;
+        this.transport.loadPerformanceData({
+            ...loaded.data.transport,
+            bpm: this.score.bpm ?? loaded.data.transport.bpm
+        });
         this.orchestra.loadPerformanceData(loaded.data.orchestra);
         this.score.announcePerformanceScore();
     }

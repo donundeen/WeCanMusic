@@ -85,7 +85,7 @@ const WebsocketRouter = require("./modules/router.websocketrouter.module.js");
 // initialize the modules
 let orchestra = new Orchestra({db:db}, config);
 let transport  = new Transport({db:db});
-let score  = new ScoreReader({db:db});
+let score  = new ScoreReader({db, transport});
 let theory = new TheoryEngine({db:db});
 let persistence = new Persistence({db, persistenceDir: config.persistenceDir});
 let socket =  new SocketServer({db, webInterface: config.webInterface});
@@ -347,7 +347,10 @@ transport.stopCallback = function(transportObj){
 // tell the score to do smomething when a beat happens
 // send a data over websockets with the transport info
 transport.setBeatCallback(function(beatCount, bar, beat, transport){
-    score.onBeat(beatCount, bar, beat, transport);
+    if (score.onBeat(beatCount, bar, beat, transport)) {
+        // Play beat one on this tick instead of spending a beat on the marker.
+        return transport.onBeat();
+    }
     let data = [beatCount, bar, beat]; 
     socket.sendMessage("curBeat", data);    
 });
