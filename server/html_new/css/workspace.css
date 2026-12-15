@@ -51,7 +51,7 @@ body {
     overscroll-behavior: contain;
 }
 #scorePane { display: flex; flex-direction: column; gap: 8px; }
-.scoreEditor { flex: 1 0 140px; min-width: 0; }
+.scoreEditor { display: grid; grid-template-rows: minmax(0, 1fr); flex: 1 0 140px; min-width: 0; min-height: 0; }
 .scoreEditor .score {
     box-sizing: border-box;
     margin: 0;
@@ -88,4 +88,17 @@ body {
     }
     #paneDivider { cursor: row-resize; background-size: 100% 1px; }
     #paneDivider::after { width: 52px; height: 6px; }
+}
+
+/* Reserve the remaining header space regardless of the current MIDI values. */
+.instrument-header-makenote {
+    flex: 1 1 0;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+}
+.instrument-header-makenote span {
+    overflow: hidden;
+    text-overflow: clip;
+    font-variant-numeric: tabular-nums;
 }
