@@ -72,6 +72,7 @@ $(function() {
     // some note characters: 
     // ♭ 𝅘𝅥𝅮𝅗𝅥°♭𝅘𝅥𝅗𝅥𝅗 𝄼 𝄽 
     orchestra.ws = ws;
+    const updateDrawboxes = connectDrawboxes(orchestra);
     /***************** END ORCHESTRA SETUP *****************/
 
 
@@ -136,6 +137,9 @@ $(function() {
 //        console.log(msg.address);
 
 
+        if (msg.address === "drawboxes" || msg.address === "drawboxCursors") {
+            return updateDrawboxes(msg.address, msg.data);
+        }
         updateTransport(msg);
         if (msg.address === "fluidSynthStatus") updateSynth(msg.data);
         if (msg.address === "soundfonts") updateSynth.soundfonts(msg.data);

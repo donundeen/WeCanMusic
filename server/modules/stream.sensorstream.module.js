@@ -31,6 +31,7 @@ module.exports = class SensorStream {
     this.db = options.db || false;
 
     this.config = config;
+    this.inputMax = options.inputMax;
 
     // ----- Config: scaling & outliers -----
       /** If set, inputs with value >= this or <= sentinelMin are ignored (e.g. 2e9 for INT32_MAX). */
@@ -140,9 +141,17 @@ module.exports = class SensorStream {
       this.gapScale.reset();
       this.rmsScale.reset();
       this.peakAmplitudeScale.reset();  // for logging  
+      // A known input range avoids treating every rising sample as a new maximum.
+      if (this.inputMax > 0) {
+        this.rawScale.min = 0;
+        this.rawScale.max = this.inputMax;
+        this.rawScale.shrinkRatio = 0;
+        this.changeRateScale.scale(0, 0, 1);
+      }
       this._firstRead = false;
       this._buffer = [v];
-      this.scaledValue = 0;
+      this.scaledValue = this.inputMax > 0 ? this.scaledValueCurve.mapValue(v / this.inputMax) : 0;
+      this._prevScaledValue = this.scaledValue;
       this.smoothed = 0;
       this.changeRate = 0;
       this.peak = 0;

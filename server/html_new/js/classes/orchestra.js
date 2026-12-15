@@ -205,11 +205,11 @@ class Orchestra {
             slide: function( event, ui ) {
                 console.log("slide", ui.value);
                 $(event.target).closest(".instrument").attr("id")                
-                $( ".channel_display",instr ).val(  ui.value );
+                $( ".channelDisplay",instr ).val(  ui.value );
             },            
             stop: function( event, ui ) {
                 $(event.target).closest(".instrument").attr("id")                
-                $( ".channel_display",instr ).val(  ui.value );
+                $( ".channelDisplay",instr ).val(  ui.value );
                 let address = "instrVal";
                 let instrType = $(instr).data("instrType"); // local or udp
                 let data = {id:id, 

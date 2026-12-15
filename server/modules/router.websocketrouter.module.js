@@ -126,6 +126,10 @@ module.exports = class WebsocketRouter {
     }
 
     const changePerformance = update => performance ? performance.change(update) : update();
+    this._routeFromWebsocket(msg, "addDrawbox", () => changePerformance(() => {
+      performance.drawboxes.add();
+      performance.drawboxes.publish();
+    }));
     const applyBpm = bpm => {
       transport.updateBpm(bpm);
       orchestra.allInstrumentSetValue("bpm", bpm);
@@ -210,7 +214,9 @@ module.exports = class WebsocketRouter {
       socket.sendMessage("score", data);
 
       // send all the instruments if there are currently any running:
+      performance?.drawboxes?.publish();
       orchestra.allLocalInstruments(function (instrument) {
+        if (instrument.type === "drawbox") return;
         let props = instrument.getConfigProps();
         props.push({ name: "instrType", value: "local" });
         socket.sendMessage("addInstrument", props);
@@ -266,7 +272,9 @@ module.exports = class WebsocketRouter {
       }
       let value = data.val;
       let instrType = data.instrType;
-      if (instrType == "local") {
+      if (instrType === "drawbox") {
+        changePerformance(() => performance.drawboxes.edit(deviceName, prop, value));
+      } else if (instrType == "local") {
         db?.log?.( "setting local instr value", deviceName, prop, value);
         orchestra.localInstrumentSetValue(deviceName, prop, value);
       } else if (instrType == "udp") {

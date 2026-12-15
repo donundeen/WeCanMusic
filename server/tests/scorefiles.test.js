@@ -186,6 +186,7 @@ for (const root of ["html", "html_new"]) {
             setTimeout, clearTimeout,
             connectTransport: () => () => {},
             connectSynth: () => () => {},
+            connectDrawboxes: () => () => {},
             Orchestra: class {},
             WebSocket: class {
                 constructor() { ws = this; }

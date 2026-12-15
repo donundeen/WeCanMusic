@@ -84,7 +84,7 @@ class Instrument {
         this.setNoteLengths();
         this.getConfigProps();
 
-        this.sensorStream = new SensorStream({db: this.db}, this.config);
+        this.sensorStream = new SensorStream({db: this.db, inputMax: options.inputMax}, this.config);
 
     }
 

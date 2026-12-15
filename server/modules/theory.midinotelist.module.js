@@ -182,7 +182,7 @@ class MidiNoteList {
             return false;
         });
     //	this.debugmsg(workingList);
-        var index = Math.floor(workingList.length * value);
+        var index = value === 1 ? workingList.length - 1 : Math.floor(workingList.length * value);
         var note  = workingList[index];// % workingList.length];
     //	this.debugmsg(note);	
         return note;

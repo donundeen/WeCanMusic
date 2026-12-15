@@ -12,6 +12,14 @@ The Raspberry Pi Server does these things:
 - Runs a local MIDI synth, which can play notes sent from networked devices, or can process raw sensor values from devices that can't create their own MIDI notes. These notes can be played from the Rpi's audio out, a USB Midi Cable, or through a bluetooth speaker
 - Can send raw MIDI notes to hardware synths connected via USB->MIDI interfaces.
 
+## Drawbox instruments
+
+Click **+ Add Drawbox Instrument** in the conductor. Draw with a mouse, stylus, or finger. Each column from 0 through 1024 holds one value, from 0 at the bottom to 1024 at the top. Dragging fills the columns in between. Drawing over an existing column replaces its value. Empty columns send no readings.
+
+Press **Play** to loop the drawing on the server. The vertical line shows the current column. A loop defaults to one four-beat measure. Set **Measures** and **Beats** to change its length. For example, one measure plus two beats takes three seconds at 120 BPM. **Pause** holds the position and **Stop** rewinds it. Tempo changes preserve progress.
+
+The sensor uses the current harmony, MIDI range and movement of the line to generate notes. Try a rising and falling line to hear changes in pitch and velocity. The active performance saves the drawings, loop lengths and MIDI controls automatically. **Clear** erases a drawing. **Remove** deletes the instrument from the performance.
+
 ## MIDI Synth controls
 
 Both conductor pages have a collapsible **MIDI Synth** panel above the instruments. Its header shows FluidSynth status even when collapsed. The server checks every five seconds while a client is connected. Running means a process or service is active. It does not verify audible output.

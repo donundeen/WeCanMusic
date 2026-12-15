@@ -86,6 +86,7 @@ class Transport {
         }
         this.bpm = bpm;
         this.setNoteLengths();
+        this.onPlaybackChange?.("tempo", bpm, performance.now());
         this.onBpmChanged?.();
     }
 
@@ -174,6 +175,7 @@ class Transport {
         }
         if (this.startCallback) this.startCallback(this);
         this.startQuantize(startedAt);
+        this.onPlaybackChange?.("start", this.bpm, startedAt);
     }
 
     startQuantize(startedAt = performance.now()) {
@@ -199,6 +201,7 @@ class Transport {
     }
 
     stop() {
+        this.onPlaybackChange?.("stop", this.bpm, performance.now());
         this.nextBeatAt = Infinity;
         this.stopQuantize();
         this.reset();
@@ -208,6 +211,7 @@ class Transport {
     }
 
     pause() {
+        this.onPlaybackChange?.("pause", this.bpm, performance.now());
         this.nextBeatAt = Infinity;
         this.stopQuantize();
         if (this.pauseCallback) {

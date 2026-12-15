@@ -37,6 +37,7 @@ class Performance {
         // Preserve devices that aren't connected when a different setting changes.
         return {
             ...this.saved,
+            ...(this.drawboxes && { drawboxes: this.drawboxes.snapshot() }),
             ...(this.soundfonts && { soundfont: this.soundfonts.error && this.saved?.soundfont
                 ? this.saved.soundfont : this.soundfonts.selected }),
             score: this.missingScore ? this.saved.score : this.score.getPerformanceData(),
@@ -92,6 +93,7 @@ class Performance {
             !Number.isFinite(data.transport?.bpm) || data.transport.bpm <= 0) {
             throw new Error("Invalid performance settings.");
         }
+        this.drawboxes?.validate(data.drawboxes ?? []);
         const scoreName = data.score.scoreFilename;
         try {
             const score = scoreName === null ? { text: "", bpm: null } : await this.score.read(scoreName);
@@ -119,6 +121,7 @@ class Performance {
         this.performanceFile = name;
         this.saved = loaded?.data || null;
         this.missingScore = loaded?.missingScore || null;
+        this.drawboxes?.restore(loaded?.data.drawboxes ?? []);
         if (!loaded) return;
         this.score.scoreFilename = this.missingScore ? null : loaded.data.score.scoreFilename;
         this.score.scoreText = loaded.text;

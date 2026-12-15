@@ -72,6 +72,10 @@ class Orchestra{
         return this.soundfontVoiceList;
     }
 
+    get makeNoteCallback() {
+        return this._makeNoteCallback;
+    }
+
     set makeNoteCallback(callback){
         this.db?.log?.("set makeNote callback")
         this._makeNoteCallback = callback;
@@ -148,7 +152,7 @@ class Orchestra{
 
     getChannel(){
         if(this.channelPool.length == 0){
-            this.channelPool = this.allChannels;
+            this.channelPool = [...this.allChannels];
         }
         return this.channelPool.shift();
     }
@@ -355,6 +359,8 @@ class Orchestra{
         this.db?.log?.("setting instr value" , name, prop, value);
         if(this.localInstruments[name]){
             this.localInstruments[name][prop] = value;
+            // Drawboxes belong exclusively to a performance.
+            if (this.localInstruments[name].type === "drawbox") return;
             // save the value to the local instruments persistence file
             const localConfigProps = this.localInstruments[name].getPerformanceData();
             if(this.persistence){
@@ -401,6 +407,7 @@ class Orchestra{
     resendInstrumentsBankProgramChannel(){
         this.allInstruments(function(instrument){
             instrument.midiSetBankProgram();
+            if (instrument.type === "drawbox") instrument.midiSetVolume();
         });
     }
 }
