@@ -167,6 +167,14 @@ class MidiOuts {
     }
 
 
+    allNotesOff(){
+        this.makeNoteQueue.length = 0;
+        for (let channel = 0; channel < 16; channel++) {
+            this.send("cc", { channel, controller: 123, value: 0 }); // All Notes Off
+            this.send("cc", { channel, controller: 120, value: 0 }); // Silence sustained notes
+        }
+    }
+
     makeNote(channel, note, velocity, duration){
         // if correctMidiNotes is true and the theoryEngine is attached, correct the input note
         // to the closest correct midi note

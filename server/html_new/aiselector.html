@@ -5,7 +5,9 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"/>
 <meta http-equiv="Pragma" content="no-cache"/>
 <meta http-equiv="Expires" content="0"/>    
+<link rel="stylesheet" href="./css/transport.css">
 <link rel="stylesheet" href="./css/aiselector.css">
+<script src="./js/classes/transport.js" defer></script>
 <script src="./js/jquery-3.7.1.min.js" defer></script>
         <script src="./js/chordslots.js" defer></script>
 
@@ -29,15 +31,36 @@
     <link rel="stylesheet" href="./css/dark.css">
 </head>
 <body>
-  <div class="conductorlink">
-<a href="conductor.html">Conductor</a>
-</div>
+<div class="selectorRow">
 <div class="prevChords" role="group" aria-label="Saved chords">
   <button type="button" class="prevChord" aria-label="Slot 1: Shift-click to save the selected chord" aria-pressed="false"></button>
   <button type="button" class="prevChord" aria-label="Slot 2: Shift-click to save the selected chord" aria-pressed="false"></button>
   <button type="button" class="prevChord" aria-label="Slot 3: Shift-click to save the selected chord" aria-pressed="false"></button>
   <button type="button" class="prevChord" aria-label="Slot 4: Shift-click to save the selected chord" aria-pressed="false"></button>
   <button type="button" class="prevChord" aria-label="Slot 5: Shift-click to save the selected chord" aria-pressed="false"></button>
+</div>
+            <div class="transport" id="transportDiv" role="group" aria-label="Playback controls">
+                <a href="conductor.html">Conductor</a>
+                <button type="button" class="stop" aria-label="Stop" title="Stop">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>
+                </button>
+                <button type="button" class="play" aria-label="Play" title="Play">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.8Q6 2.2 7.5 3L21 11Q22.5 12 21 13L7.5 21Q6 21.8 6 20.2Z"/></svg>
+                </button>
+                <button type="button" class="pause" aria-label="Pause" title="Pause">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="5" height="16" rx="1"/><rect x="14" y="4" width="5" height="16" rx="1"/></svg>
+                </button>
+                <div class="position" role="timer" aria-label="Score position">
+                    <span>Measure<strong class="measureValue">000</strong></span>
+                    <span>Beat<strong class="beatValue">00</strong></span>
+                </div>
+                <label class="tempo">BPM
+                    <input class="bpm" title="Press Space to tap tempo" aria-keyshortcuts="Space" type="number" min="1" max="999" required disabled>
+                </label>
+                <button class="tapTempo" type="button" disabled>Tap Tempo</button>
+                <button class="mno" type="button" title="all midi notes off" aria-label="MNO — double-click for all MIDI notes off">MNO</button>
+                <div class="chordDisplay">Chord<strong class="chordValue">—</strong></div>
+            </div>
 </div>
   <svg id="Layer_1" data-name="Layer 1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 150 2033.19 1328.44">
   <defs>

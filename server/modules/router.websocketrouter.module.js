@@ -86,7 +86,7 @@ module.exports = class WebsocketRouter {
 
     // getscore ask for the contents and name of the current score
     this._routeFromWebsocket(msg, "getScore", function () {
-      let data = { scoreName: score.scoreFilename, text: score.scoreText };
+      let data = { scoreName: score.scoreFilename, text: score.scoreText, missingScore: performance?.missingScore };
       socket.sendMessage("score", data);
     });
 
@@ -113,60 +113,38 @@ module.exports = class WebsocketRouter {
       });
     });
 
-    // loadperformance sends a performance name
-    this._routeFromWebsocket(msg, "loadPerformance", function (msg) {
-      performance.performanceFile = msg;
-      performance.loadPerformance(msg);
-    });
+    for (const action of ["loadPerformance", "duplicatePerformance", "renamePerformance", "deletePerformance", "createPerformance"]) {
+      this._routeFromWebsocket(msg, action, data => {
+        performance.run(action, data).then(() => {
+          if (action !== "loadPerformance") {
+            performance.getPerformanceList(list => socket.sendMessage("performanceList", list));
+          }
+        }).catch(error => performance.reportError(error));
+      });
+    }
 
-    this._routeFromWebsocket(msg, "savePerformance", function (msg) {
-      db?.log?.(msg);
-      let filename = msg.performanceName;
+    const changePerformance = update => performance ? performance.change(update) : update();
 
-      performance.performanceFile = filename;
-
-      performance.savePerformance(filename, function (performance) {
-        db?.log?.( "performance written");
-        performance.getPerformanceList(function (list) {
-          socket.sendMessage("performanceList", list);
+    for (const action of ["loadScore", "saveScore", "duplicateScore", "renameScore", "deleteScore", "createScore"]) {
+      this._routeFromWebsocket(msg, action, data => {
+        score.run(action, data, async () => {
+          if (performance) await performance.autosave().catch(error => performance.reportError(error));
+        }).then(result => {
+          if (action === "saveScore") {
+            result.editorId = data.editorId;
+            result.saveNumber = data.saveNumber;
+          }
+          socket.sendMessage("score", result);
+          if (action !== "saveScore" && action !== "loadScore") {
+            score.getScoreList(list => socket.sendMessage("scoreList", list));
+          }
+        }).catch(error => {
+          const reason = error.code === "EEXIST" ? "That score name is already in use." :
+            error.code ? "Score operation failed (" + error.code + ")." : error.message;
+          socket.sendMessage("scoreError", { action, reason, editorId: data?.editorId });
         });
       });
-    });
-
-    // loadscore updates the name and contents of the score objects current score
-    this._routeFromWebsocket(msg, "loadScore", function (msg) {
-      score.scoreFilename = msg;
-      score.openScore(function (scoreText) {
-        let data = { scoreName: score.scoreFilename, text: scoreText };
-        db?.log?.( "sending score data", data);
-        socket.sendMessage("score", data); //  trans.start();
-      });
-    });
-
-    // savescore sends a name and content to be saved on the server
-    this._routeFromWebsocket(msg, "saveScore", function (msg) {
-      db?.log?.(msg);
-      let filename = msg.scoreName;
-      let scoreText = msg.text;
-      let dir = score.scoreDir;
-      let fullpath = dir + "/" + filename;
-
-      score.scoreFilename = filename;
-      score.scoreText = scoreText;
-
-      score.writeScore(function (scoreobj) {
-        db?.log?.( "score written");
-        score.openScore(function (scoreText) {
-          let data = { scoreName: score.scoreFilename, text: scoreText };
-          db?.log?.( "sending score data", data);
-          socket.sendMessage("score", data); //  transport.start();
-        });
-        // send the scorelist
-        score.getScoreList(function (list) {
-          socket.sendMessage("scoreList", list);
-        });
-      });
-    });
+    }
 
     // stop tells the transport to stop (stop and go to beginning)
     this._routeFromWebsocket(msg, "stop", function () {
@@ -186,16 +164,22 @@ module.exports = class WebsocketRouter {
       midiHardwareEngine.quantizeActive = false;
     });
 
-    // set bpm changes the bpm. might not be fully implemented
     this._routeFromWebsocket(msg, "setBpm", function (msg) {
-      let bpm = msg.bpm;
-      transport.updateBpm(bpm);
-      orchestra.allInstrumentSetValue("bpm", bpm);
+      const bpm = msg?.bpm;
+      if (!Number.isInteger(bpm) || bpm < 1 || bpm > 999) return;
+      changePerformance(() => {
+        transport.updateBpm(bpm);
+        orchestra.allInstrumentSetValue("bpm", bpm);
+        socket.sendMessage("bpm", transport.bpm);
+      });
     });
 
     // web page just loaded and is ready
     this._routeFromWebsocket(msg, "ready", function () {
-      let data = { scoreName: score.scoreFilename, text: score.scoreText };
+      socket.sendMessage("bpm", transport.bpm);
+      socket.sendMessage("currentChord", theory.currentHarmonyLabel);
+      socket.sendMessage("performanceName", performance?.performanceFile || null);
+      let data = { scoreName: score.scoreFilename, text: score.scoreText, missingScore: performance?.missingScore };
       socket.sendMessage("score", data);
 
       // send all the instruments if there are currently any running:
@@ -227,12 +211,19 @@ module.exports = class WebsocketRouter {
       }
     });
 
-    // reset resets the synth and midi engine (not sure this has been tested)
-    this._routeFromWebsocket(msg, "reset", (text) => {
-      db?.log?.( "~~~~~~~~~~~~~~~~`RESETTING EVERYTHING ~~~~~~~~~~~~~~~~~~~~~~~~~~~~`");
-      // reset a bunch of stuff.
-      // midiHardwareEngine
-      orchestra.midiHardwareEngine.send("reset");
+    this._routeFromWebsocket(msg, "allNotesOff", () => {
+      const engine = orchestra.midiHardwareEngine;
+      if (engine) engine.allNotesOff();
+    });
+
+    this._routeFromWebsocket(msg, "reset", () => {
+      // The orchestra receives a new output when FluidSynth restarts.
+      const engine = orchestra.midiHardwareEngine;
+      if (!engine) {
+        db?.log?.("Skipping MIDI reset because no output is configured");
+        return;
+      }
+      engine.send("reset");
     });
 
     ////////////////////////////
@@ -252,30 +243,32 @@ module.exports = class WebsocketRouter {
         db?.log?.( "setting local instr value", deviceName, prop, value);
         orchestra.localInstrumentSetValue(deviceName, prop, value);
       } else if (instrType == "udp") {
-        // set locally in orchestra AND remotely on device.
-        orchestra.udpInstrumentSetValue(deviceName, prop, value);
-        db?.log?.( "set udp instr value");
-        db?.log?.(msg);
-        // sending UDP message to remote instruments
-        let type = "s";
-        if (typeof value == "number") {
-          value = parseInt(value);
-          type = "i";
-        }
-        let address = "/" + deviceName + "/config/" + mappedProp;
-        let args = [{ type: type, value: value }];
-        let bundle = {
-          timeTag: osc.timeTag(1),
-          packets: [
-            {
-              address: address,
-              args: args,
-            },
-          ],
-        };
-        db?.log?.("sending udp message " + address, args, UDPSendIP, UDPSendPort);
-        // send device prop to all UDP connected devices
-        udpPort.send(bundle, UDPSendIP, UDPSendPort);
+        changePerformance(() => {
+          // set locally in orchestra AND remotely on device.
+          orchestra.udpInstrumentSetValue(deviceName, prop, value);
+          db?.log?.( "set udp instr value");
+          db?.log?.(msg);
+          // sending UDP message to remote instruments
+          let type = "s";
+          if (typeof value == "number") {
+            value = parseInt(value);
+            type = "i";
+          }
+          let address = "/" + deviceName + "/config/" + mappedProp;
+          let args = [{ type: type, value: value }];
+          let bundle = {
+            timeTag: osc.timeTag(1),
+            packets: [
+              {
+                address: address,
+                args: args,
+              },
+            ],
+          };
+          db?.log?.("sending udp message " + address, args, UDPSendIP, UDPSendPort);
+          // send device prop to all UDP connected devices
+          udpPort.send(bundle, UDPSendIP, UDPSendPort);
+        });
       }
     });
   }

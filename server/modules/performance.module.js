@@ -1,144 +1,171 @@
-/*
-this object handles the saving, loading, and sending of performance configurations, 
-which includes
-- scorename
-- bpm
-- instrument configurations
-    - bank/program
-    - midimin/midimax
-    - channel
-
-savePerformance (name)
-- gets the stuff to save from the local objects
-- saves it to a file of the given name in the performances folder
-
-loadPerformance(name)
-- loads the given performance file 
-- updates local objects 
-- send updates to the webui 
-- sends updates to the remove instruments 
-
-ultimately, each object should probably say 
-"this is the stuff I want to save in a performance,
-and this is how I want to be updated when new stuff is loaded
-udpInstrument has configProps, which is this"
-
-NOTE: udpInstrument doesn't actually have any UDP handling code, 
-that's all in conductor.node.js, which handles all communication protocols
-maybe this should change? 
-
-transport and score could have "performanceProps"
-
-or maybe these objects need to just deliver up their own performance JSON, 
-and handle loading thier config JSON
-
-"
-
-*/
-
-const fs = require('node:fs');
+const fs = require("node:fs/promises");
+const { randomUUID } = require("node:crypto");
+const documents = require("./documentfiles.module.js");
 
 class Performance {
-    constructor(options) {
-        this.orchestra = false; // the orchestra object
-        this.score = false; // the score object
-        this.transport = false; // the transport object
-
-        this.performanceDir = false;
-        this.performanceFile = false;
-
-        this.performanceList = []; // array of objects with params filename and sayname
+    constructor(options = {}) {
+        this.db = options.db;
+        this.performanceFile = null;
+        this.performanceList = [];
         this.currentPerformanceIndex = 0;
+        this.saved = null;
+        this.missingScore = null;
+    }
 
-        if(options.db){
-            this.db = options.db;
-        }else{
-            this.db = false;
+    file(name) {
+        return documents.file(this.performanceDir, name);
+    }
+
+    async getPerformanceList(callback) {
+        try {
+            const names = await documents.list(this.performanceDir);
+            this.performanceList = names.map(filename => ({ filename, sayname: filename }));
+            callback?.(names);
+            return names;
+        } catch (error) {
+            this.reportError(error);
         }
     }
 
-    savePerformance(name, callback) {
-        //  use performanceProps in score and transport,
-        // and configProps in the orchestra's udp instruments,
-        // to get all the savable values
-        // each of these objects has functions getPerformanceData and setPerformanceData
-        this.performanceFile = name;
+    reportError(error) {
+        const reason = error.code === "EEXIST" ? "That performance name is already in use." :
+            error.code ? "Performance operation failed (" + error.code + ")." : error.message;
+        this.onError?.(reason);
+        this.db?.log?.(reason);
+    }
 
-        let scoreData = this.score.getPerformanceData();
-        let transportData = this.transport.getPerformanceData();
-        let orchestraData = this.orchestra.getPerformanceData();
-        let perfData = {
-            score: scoreData,
-            transport: transportData,
-            orchestra: orchestraData
+    snapshot() {
+        // Preserve devices that aren't connected when a different setting changes.
+        return {
+            ...this.saved,
+            score: this.missingScore ? this.saved.score : this.score.getPerformanceData(),
+            transport: this.transport.getPerformanceData(),
+            orchestra: { ...this.saved?.orchestra, ...this.orchestra.getPerformanceData() }
+        };
+    }
+
+    async autosave() {
+        if (!this.performanceFile) return;
+        if (this.score.scoreFilename) this.missingScore = null;
+        const data = this.snapshot();
+        const text = JSON.stringify(data, null, 2);
+        if (text === JSON.stringify(this.saved, null, 2)) return;
+        const file = this.file(this.performanceFile);
+        if (!(await fs.lstat(file)).isFile()) throw new Error("Invalid performance file.");
+        const temp = this.performanceDir + "/." + randomUUID();
+        await fs.writeFile(temp, text, { flag: "wx" });
+        try {
+            await fs.rename(temp, file);
+        } finally {
+            await fs.rm(temp, { force: true });
         }
+        this.saved = data;
+        this.onSaved?.(this.performanceFile);
+    }
 
-        let fullPath = this.performanceDir + "/" + this.performanceFile;
-        this.db?.log?.("writing perf file", this.performanceDir, this.performanceFile, perfData, fullPath);
-        fs.writeFile(fullPath, JSON.stringify(perfData, null, "  "), err => {
-            if (err) {
-                console.error(err);
+    // Score and performance operations share a queue so a switch cannot overtake a save.
+    change(update) {
+        return this.score.enqueue(async () => {
+            update();
+            await this.autosave();
+        }).catch(error => this.reportError(error));
+    }
+
+    async prepare(name) {
+        const file = this.file(name);
+        if (!(await fs.lstat(file)).isFile()) throw new Error("Invalid performance file.");
+        let data;
+        try {
+            data = JSON.parse(await fs.readFile(file, "utf8"));
+        } catch (error) {
+            if (error instanceof SyntaxError) throw new Error("Invalid performance file.");
+            throw error;
+        }
+        const record = value => value && typeof value === "object" && !Array.isArray(value);
+        if (!record(data?.score) || !record(data.orchestra) ||
+            !Object.values(data.orchestra).every(instrument => record(instrument) &&
+                (!Object.hasOwn(instrument, "midiVoice") || typeof instrument.midiVoice === "string")) ||
+            !Number.isFinite(data.transport?.bpm) || data.transport.bpm <= 0) {
+            throw new Error("Invalid performance settings.");
+        }
+        const scoreName = data.score.scoreFilename;
+        try {
+            const text = scoreName === null ? "" : await this.score.read(scoreName);
+            return { data, text };
+        } catch (error) {
+            if (error.code !== "ENOENT") throw error;
+            return { data, text: "", missingScore: scoreName };
+        }
+    }
+
+    activate(name, loaded) {
+        this.performanceFile = name;
+        this.saved = loaded?.data || null;
+        this.missingScore = loaded?.missingScore || null;
+        if (!loaded) return;
+        this.score.scoreFilename = this.missingScore ? null : loaded.data.score.scoreFilename;
+        this.score.scoreText = loaded.text;
+        this.transport.loadPerformanceData(loaded.data.transport);
+        this.orchestra.loadPerformanceData(loaded.data.orchestra);
+        this.score.announcePerformanceScore();
+    }
+
+    run(action, request, callback) {
+        return this.score.enqueue(async () => {
+            const current = this.performanceFile;
+            if (action === "loadPerformance") {
+                this.activate(request, await this.prepare(request));
+            } else if (action === "createPerformance" && !current) {
+                const data = this.snapshot();
+                await fs.writeFile(this.file(request.newName), JSON.stringify(data, null, 2), { flag: "wx" });
+                this.performanceFile = request.newName;
+                this.saved = data;
             } else {
-                // file written successfully
-                if (callback) {
-                    callback(this);
+                if (!current || request?.performanceName !== current) {
+                    throw new Error("The active performance changed. Select it again.");
+                }
+                const file = this.file(current);
+                if (!(await fs.lstat(file)).isFile()) throw new Error("Invalid performance file.");
+                switch (action) {
+                    case "duplicatePerformance":
+                        this.performanceFile = await documents.duplicate(this.performanceDir, current, await fs.readFile(file));
+                        break;
+                    case "renamePerformance":
+                        this.performanceFile = await documents.rename(this.performanceDir, current, request.newName);
+                        break;
+                    case "deletePerformance": {
+                        const names = await documents.list(this.performanceDir);
+                        const index = names.indexOf(current);
+                        const next = names[index + 1] || names[index - 1] || null;
+                        const loaded = next ? await this.prepare(next) : null;
+                        await fs.unlink(file);
+                        this.activate(next, loaded);
+                        break;
+                    }
+                    default:
+                        throw new Error("Invalid performance operation.");
                 }
             }
+            this.onSelectionChanged?.();
+            this.onSelected?.(this.performanceFile);
+            callback?.(this.saved);
+            return this.performanceFile;
         });
-
-        // save the JSON
     }
 
     loadPerformance(name, callback) {
-        // load the performance file and extract the data
-        // load the json
-        this.performanceFile = name;
-        this.db?.log?.("loading performance file " + name);
-        let perfData = false; // load it here
-        let self = this;
-        fs.readFile(self.performanceDir + "/" + self.performanceFile, 'utf8', (err, perfData) => {
-            if (err) {
-                console.error(err);
-                return;
-            }
-            perfData = JSON.parse(perfData);
-            let scoreData = perfData["score"];
-            let transportData = perfData.transport;
-            let orchestraData = perfData.orchestra;
-            // send the data to the respective objects, 
-            // they should know what to do with it.
-            this.db?.log?.("perfomance loadPerformanceDAta");
-            this.score.loadPerformanceData(scoreData);
-            this.transport.loadPerformanceData(transportData);
-            this.orchestra.loadPerformanceData(orchestraData);
-
-            if (callback) {
-                callback(perfData);
-            }
-        });
-    }
-
-    getPerformanceList(callback) {
-        // get list of all files in dir
-        fs.readdir(this.performanceDir, (err, files) => {
-            callback(files);
-        });
+        return this.run("loadPerformance", name, callback).catch(error => this.reportError(error));
     }
 
     selectNextPerformance(callback) {
-        this.currentPerformanceIndex++;
-        if(this.currentPerformanceIndex >= this.performanceList.length){
-            this.currentPerformanceIndex = 0;
-        }
+        if (!this.performanceList.length) return;
+        this.currentPerformanceIndex = (this.currentPerformanceIndex + 1) % this.performanceList.length;
         callback(this.currentPerformanceIndex, this.performanceList[this.currentPerformanceIndex]);
     }
 
     getSelectedPerformanceData() {
         return this.performanceList[this.currentPerformanceIndex];
     }
-
-
-
 }
 
 module.exports = Performance;

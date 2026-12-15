@@ -16,13 +16,47 @@ class NewScore {
 
     init() {
         this.barsContainer.innerHTML = ''; // Clear existing content
+        this.resetHistory();
         this.setupEventListeners();
     }
 
+    snapshot() {
+        // The score format omits trailing empty measures.
+        return { text: this.scoreToText(), bars: this.barsContainer.children.length };
+    }
+
+    resetHistory() {
+        this.history = [this.snapshot()];
+        this.historyIndex = 0;
+    }
+
+    recordEdit() {
+        const next = this.snapshot();
+        const current = this.history[this.historyIndex];
+        if (current.text === next.text && current.bars === next.bars) return false;
+        this.history.length = this.historyIndex + 1;
+        this.history.push(next);
+        if (this.history.length > 101) this.history.shift();
+        this.historyIndex = this.history.length - 1;
+        return true;
+    }
+
     scoreChanged() {
-        if(this.changeCallback){
-            this.changeCallback();
+        if (this.restoring || (this.history && !this.recordEdit())) return;
+        this.changeCallback?.();
+    }
+
+    moveHistory(direction) {
+        // Include typing in a beat that hasn't blurred yet.
+        const pending = this.recordEdit();
+        const target = this.history[this.historyIndex + direction];
+        if (!target) {
+            if (pending) this.changeCallback?.();
+            return;
         }
+        this.historyIndex += direction;
+        this.textToScore(target.text, target.bars);
+        this.changeCallback?.();
     }
 
     setupEventListeners() {
@@ -38,6 +72,13 @@ class NewScore {
         });
         this.barsContainer.addEventListener('focusin', (e) => {
             this.focusInScore = true;
+        });
+
+        this.barsContainer.addEventListener('keydown', e => {
+            if (e.isComposing || e.altKey || !(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== 'z') return;
+            e.preventDefault();
+            e.stopPropagation();
+            this.moveHistory(e.shiftKey ? 1 : -1);
         });
 
         document.addEventListener('keydown', (e) => {
@@ -67,7 +108,7 @@ class NewScore {
                     const lastSelectedBar = selectedBars[selectedBars.length - 1];
                     lastSelectedBar.parentNode.insertBefore(newBar, lastSelectedBar.nextSibling);
                 } else {
-                    this.barsContainer.insertBefore(newBar, scoreDiv.firstChild); // Add before all other bars
+                    this.barsContainer.insertBefore(newBar, this.barsContainer.firstChild); // Add before all other bars
                 }
                 this.updateNumbers(); // Update numbering after addition
                 this.scoreChanged();
@@ -160,7 +201,8 @@ class NewScore {
                 });
                 /* END DO NOT CHANGE THIS CODE*/
 
-                this.updateNumbers(); // Update numberinshg after drop
+                this.barsContainer.focus();
+                this.updateNumbers(); // Update numbering after drop
                 this.scoreChanged();
             }
         });
@@ -192,7 +234,10 @@ class NewScore {
         const beats = bar.querySelectorAll('.beat');
         let self = this;
         beats.forEach(beat => {
-            let originalText = beat.innerText; // Store the original text content
+            let originalText;
+            beat.addEventListener('focus', () => {
+                originalText = beat.innerText;
+            });
 
             beat.addEventListener('click', (e) => {
                 if(self.editingBeat){   
@@ -269,14 +314,23 @@ class NewScore {
         this.updateNumbers(); // Update numbering after pasting
     }
 
-    textToScore(text) {
+    loadScore(name, text) {
+        if (typeof text !== "string") return;
+        if (this.loadedName === name && this.history[this.historyIndex].text === text.trim()) return;
+        this.loadedName = name;
+        this.textToScore(text);
+    }
+
+    textToScore(text, restoredBarCount) {
+        this.restoring = true;
+        this.editingBeat = null;
         // Populate selectedBarNumbers with the numbers of all selected bars
         this.selectedBarNumbers = Array.from(this.barsContainer.querySelectorAll('.bar.selected')).map(bar => {
             return Array.from(this.barsContainer.children).indexOf(bar) + 1; // Store bar numbers (1-based)
         });
 
         this.barsContainer.innerHTML = ''; // Clear existing content in the score div
-        const lines = text.trim().split('\n'); // Split the input text into lines
+        const lines = text.trim().split('\n').filter(line => line.trim()); // Split the input text into lines
 
         let lastBarNumber = 0; // Track the last processed bar number
         this.barsMap = {};
@@ -318,6 +372,11 @@ class NewScore {
             lastBarNumber = barNumber;
         });
 
+        while (this.barsContainer.children.length < (restoredBarCount ?? (this.loadedName ? 1 : 0))) {
+            const bar = this.createBar();
+            this.barsContainer.appendChild(bar);
+            this.barsMap[this.barsContainer.children.length] = bar;
+        }
         this.updateNumbers(); // Update numbering after creating bars and beats
 
         // Select bars that were previously selected
@@ -327,13 +386,12 @@ class NewScore {
                 bar.classList.add('selected'); // Add selected class to the bar
             }
         });
-        this.barsContainer.click();
         this.barsContainer.focus();
-
-
+        this.restoring = false;
+        if (restoredBarCount === undefined) this.resetHistory();
     }
 
-    scoreToText() {
+    scoreToText(includeTrailingBars = false) {
         const lines = []; // Array to hold the formatted lines
         const bars = this.barsContainer.querySelectorAll('.bar');
 
@@ -348,7 +406,11 @@ class NewScore {
             });
         });
 
-        return lines.join('\n'); // Return the formatted lines as a single string
+        // A bare position preserves trailing empty measures without playing a command.
+        if (includeTrailingBars && bars.length && !lines.at(-1)?.startsWith(bars.length + ":")) {
+            lines.push(bars.length + ":1");
+        }
+        return lines.join('\n');
     }
 
     highlightBeat(barNumber, beatNumber) {

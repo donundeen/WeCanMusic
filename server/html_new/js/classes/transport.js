@@ -7,7 +7,7 @@ class Transport {
         this.playClicked = null;
         this.stopClicked = null;
         this.pauseClicked = null;
-        this.resetClicked = null;
+        this.allNotesOff = null;
     }
 
     init() {
@@ -30,9 +30,9 @@ class Transport {
             }
         });
 
-        $(".reset", this.transportContainer).click(function(){
-            if(self.resetClicked){
-                self.resetClicked();
+        $(".mno", this.transportContainer).on("dblclick", function(){
+            if(self.allNotesOff){
+                self.allNotesOff();
             }
         });
 
@@ -43,4 +43,76 @@ class Transport {
         this.beatValue.textContent = String(beat).padStart(2, "0");
     }
 
+}
+
+function connectTransport(message) {
+    let transport = new Transport("transportDiv");
+    /****** PLAYER CONTROLS */
+    const tempo = document.querySelector("#transportDiv .bpm");
+    const tapButton = document.querySelector("#transportDiv .tapTempo");
+    let lastTap;
+    let flashTimer;
+    function tapTempo(){
+        const now = performance.now();
+        const previousTap = lastTap;
+        lastTap = now;
+
+        tapButton.classList.add("tapped");
+        clearTimeout(flashTimer);
+        flashTimer = setTimeout(() => tapButton.classList.remove("tapped"), 100);
+
+        if (previousTap === undefined || now - previousTap > 3000) return;
+        const bpm = Math.round(60000 / (now - previousTap));
+        if (bpm >= 1 && bpm <= 999) {
+            tempo.value = bpm;
+            message("setBpm", { bpm });
+        }
+    }
+    tapButton.onclick = tapTempo;
+
+    let currentBpm;
+    tempo.onchange = function(){
+        if (!tempo.validity.valid) {
+            tempo.value = currentBpm;
+            return;
+        }
+        lastTap = undefined;
+        message("setBpm", { bpm: tempo.valueAsNumber });
+    };
+    tempo.onkeydown = function(event){
+        if (event.key === " ") {
+            event.preventDefault();
+            event.stopPropagation();
+            if (!event.repeat) tapTempo();
+        }
+        if (event.key === "Enter") tempo.blur();
+    };
+
+    transport.playClicked = function(){
+        message("play", 1);
+    }
+
+    transport.stopClicked = function(){
+        message("stop", 1);
+    }
+
+    transport.pauseClicked = function(){
+        message("pause", 1);
+    }
+
+    transport.allNotesOff = function(){
+        message("allNotesOff", 1);
+    }
+    const chord = transport.transportContainer.querySelector(".chordValue");
+    return function updateTransport(msg) {
+        if (msg.address === "bpm") {
+            currentBpm = msg.data;
+            tempo.value = currentBpm;
+            tempo.disabled = false;
+            tapButton.disabled = false;
+        }
+
+        if (msg.address === "curBeat") transport.updateBeat(msg.data[1], msg.data[2]);
+        if (msg.address === "currentChord") chord.textContent = msg.data || "—";
+    };
 }

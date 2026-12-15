@@ -88,13 +88,13 @@ class Orchestra {
             $(e.currentTarget).closest(".instrument").toggleClass("collapsed");
         });
         //***** Setting up instrument nodes,  */
-        let midiMin = optionsObject.midiMin  ? optionsObject.midiMin : 32;
-        let midiMax = optionsObject.midiMax  ? optionsObject.midiMax : 100;
+        let midiMin = optionsObject.midiMin ?? 32;
+        let midiMax = optionsObject.midiMax ?? 100;
         // voice is bank:program
         let midiVoiceIndex = 0;
         let [midiBank, midiProgram] = [0,0];
         let midiVoice = optionsObject.midiVoice  ? optionsObject.midiVoice: "0:0";
-        let midiVol = optionsObject.midiVol  ? optionsObject.midiVol: 200;
+        let midiVol = optionsObject.midiVol ?? 200;
         try{
             [midiBank, midiProgram] = midiVoice.split(":");
             midiBank = parseInt(midiBank);
@@ -109,7 +109,7 @@ class Orchestra {
         console.log("voice index is "+ midiVoiceIndex);
         midiVoiceIndex = (midiVoiceIndex >=0 ? midiVoiceIndex : 0);
         let midiChannel = optionsObject.midiChannel  ? optionsObject.midiChannel : 0;
-        let midiNlen = optionsObject.midiNlen  ? optionsObject.midiNlen : 7;
+        let midiNlen = optionsObject.midiNlen ?? 7;
         let deviceName = optionsObject.deviceName  ? optionsObject.deviceName : "BAD_NAME";
         let instrType = optionsObject.instrType ? optionsObject.instrType : "UNKNOWNTYPE";
         $(instr).data("deviceName", deviceName);
@@ -349,7 +349,11 @@ class Orchestra {
                 $( ".midiChannel",instr ).slider("value", dataObj.midiChannel);
                 $( ".channelDisplay",instr ).val(dataObj.midiChannel);
             }
-            if (dataObj.midiNlen) {    
+            if (dataObj.midiVol != null) {
+                $(".midiVolume", instr).slider("value", dataObj.midiVol);
+                $(".volumeDisplay", instr).val(dataObj.midiVol);
+            }
+            if (dataObj.midiNlen != null) {
                 $( ".midiNoteLength",instr ).slider("value", dataObj.midiNlen);
                 $( ".noteLengthDisplay",instr ).val(noteLengthNames[dataObj.midiNlen]);
             }
@@ -361,7 +365,7 @@ class Orchestra {
                 console.log(selectedIndex);
                 $( ".midiVoice",instr ).slider("option", "value", selectedIndex);
             }
-            if (dataObj.midiMin && dataObj.midiMax) {    
+            if (dataObj.midiMin != null && dataObj.midiMax != null) {
                 $( ".rangeDisplay",instr ).val(  dataObj.midiMin + " - " + dataObj.midiMax );
                 $( ".midiRange",instr ).slider({values:[dataObj.midiMin , dataObj.midiMax]});
             }

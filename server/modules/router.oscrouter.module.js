@@ -10,7 +10,7 @@ methods on the already-instantiated modules (orchestra, performance, etc),
 keeping conductor's behavior the same.
 */
 
-const { exec } = require("child_process");
+const { execFile } = require("child_process");
 
 module.exports = class OscRouter {
   constructor({
@@ -53,6 +53,12 @@ module.exports = class OscRouter {
     this._boundOnMessage = null;
   }
 
+  // After a restart the performance may have loaded before the device announced itself.
+  restoreInstrument(name, instrument) {
+    const settings = this.performance?.saved?.orchestra;
+    if (settings && Object.hasOwn(settings, name)) instrument.loadPerformanceData(settings[name]);
+  }
+
   _onMessage(oscMsg) {
     // when an OSC messages comes in
     if (this.db?.log) {
@@ -67,7 +73,7 @@ module.exports = class OscRouter {
     const db = this.db;
 
     // announcind UDP (arduino esp32 mostly) instruments to create them in the orchestra
-    this._routeFromOSC(oscMsg, "/announceUDPInstrument", function (oscMsg) {
+    this._routeFromOSC(oscMsg, "/announceUDPInstrument", (oscMsg) => {
       db?.log?.("!!!!!!!!!!!!!!!!!!!! UDP INSTRUMENT !!!!!!!!!!!!!!!!!!!!!!");
       let value = oscMsg.simpleValue;
       db?.log?.(value);
@@ -92,6 +98,7 @@ module.exports = class OscRouter {
       let midiVoice = midiBank + ":" + midiProgram;
       // legacy debug prints kept as-is
       db?.log?.(db);
+      const isNew = !orchestra.hasUDPInstrument(name);
       let instrument = orchestra.createUDPInstrument(name, value);
       db?.log?.(db);
       db?.log?.(midiVoice, midiBank, midiProgram);
@@ -102,6 +109,7 @@ module.exports = class OscRouter {
       orchestra.udpInstrumentSetValue(name, "midimax", midimax);
       orchestra.udpInstrumentSetValue(name, "midiNlen", midiNlen);
       orchestra.udpInstrumentSetValue(name, "midiVol", midiVol);
+      if (isNew) this.restoreInstrument(name, instrument);
       let props = instrument.getConfigProps();
       db?.log?.("setting add instrument props");
       db?.log?.(midiVoice);
@@ -111,7 +119,7 @@ module.exports = class OscRouter {
     });
 
     // processing makeNote messages from UDP connected devices
-    this._routeFromOSC(oscMsg, "/makeNote", function (oscMsg) {
+    this._routeFromOSC(oscMsg, "/makeNote", (oscMsg) => {
       db?.log?.("MAKING NOTE in routeFromOSC");
       let value = oscMsg.simpleValue;
       let name = value[0];
@@ -120,6 +128,7 @@ module.exports = class OscRouter {
       let duration = value[3];
       if (!orchestra.hasUDPInstrument(name)) {
         let instrument = orchestra.createUDPInstrument(name, {});
+        this.restoreInstrument(name, instrument);
         let props = instrument.getConfigProps();
         props.push({ name: "instrtype", value: "udp" });
         socket.sendMessage("addinstrument", props);
@@ -146,7 +155,6 @@ module.exports = class OscRouter {
       if (value?.name) {
         name = value.name;
       }
-      performance.performanceFile = name;
       performance.loadPerformance(name, function () {
         statusMelodies.playPerformanceChange();
         transport.stop();
@@ -154,7 +162,6 @@ module.exports = class OscRouter {
         transport.start();
       });
 
-      socket.sendMessage("performancename", name);
     });
 
     this._routeFromOSC(oscMsg, "/sayperformance", function (oscMsg) {
@@ -164,28 +171,25 @@ module.exports = class OscRouter {
       if (value?.name) {
         name = value.name;
       }
-      let command = 'flite -t "' + name + '"';
-      exec(command);
+      execFile("flite", ["-t", String(name)]);
     });
 
     this._routeFromOSC(oscMsg, "/selnextper", function () {
       performance.selectNextPerformance(function (_index, performanceObj) {
         let sayname = performanceObj.sayname;
-        let command = 'flite -t "' + sayname + '"';
-        exec(command);
+        execFile("flite", ["-t", String(sayname)]);
       });
     });
 
     this._routeFromOSC(oscMsg, "/playselper", function () {
-      let performanceObj = performance.getCurrentSelectedPerformanceData();
-      performance.performanceFile = performanceObj.filename;
+      const performanceObj = performance.getSelectedPerformanceData();
+      if (!performanceObj) return;
       performance.loadPerformance(performanceObj.filename, function () {
         statusMelodies.playPerformanceChange();
         transport.stop();
         transport.reset();
         transport.start();
       });
-      socket.sendMessage("performancename", performanceObj.filename);
     });
 
     /***

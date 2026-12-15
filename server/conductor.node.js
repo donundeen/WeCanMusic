@@ -76,6 +76,7 @@ const Orchestra    = require("./modules/orchestra.module.js");
 const StatusMelodies = require('./modules/statusmelodies.module.js');
 // persistence saves and restores settings that might change per performance, song, etc
 const Persistence = require('./modules/persistence.module.js');
+const restoreSession = require('./modules/session.module.js');
 // oscrouter encapsulates routing of inbound OSC/UDP messages
 const OscRouter = require("./modules/router.oscrouter.module.js");
 // websocketrouter encapsulates routing of inbound websocket messages
@@ -86,7 +87,7 @@ let orchestra = new Orchestra({db:db}, config);
 let transport  = new Transport({db:db});
 let score  = new ScoreReader({db:db});
 let theory = new TheoryEngine({db:db});
-let persistence = new Persistence({db:db});
+let persistence = new Persistence({db, persistenceDir: config.persistenceDir});
 let socket =  new SocketServer({db, webInterface: config.webInterface});
 let performance = new Performance({db:db});
 let statusMelodies = new StatusMelodies({db:db});
@@ -193,15 +194,20 @@ performance.performanceDir = config.performanceDir;
 performance.score = score;
 performance.transport = transport;
 performance.orchestra = orchestra;
+performance.onSelected = name => socket.sendMessage("performanceName", name);
+performance.onSaved = name => socket.sendMessage("performanceSaved", name);
+performance.onError = reason => socket.sendMessage("performanceError", { reason });
 
 
 ///////////////////////////////////////////////////////////////
 // SCORE OBJECT SETUP
 ///////////////////////////////////////////////////////////////
 score.scoreDir = config.scoreDir;
+score.onError = reason => socket.sendMessage("scoreError", { reason });
 score.performanceUpdateCallback = function(scoreObj){
     // send messages to webpage
     let data = {scoreName : scoreObj.scoreFilename,
+        missingScore: performance.missingScore,
         text: scoreObj.scoreText
     };
     db.log("sending score data for new performance", data);
@@ -254,7 +260,7 @@ orchestra.performancePropUpdateCallback = function(instrument, propName, propTyp
             value = parseInt(value);
             type = "i";
         };
-        let address = "/"+deviceName+"/config/"+prop;
+        let address = "/"+deviceName+"/config/"+(orchestra.configPropMap[prop] || prop);
         let args = [{type: type, value: value}];
         let bundle = {
             timeTag: osc.timeTag(1),
@@ -311,9 +317,9 @@ orchestra.makeNoteCallback = function(instr, pitch, velocity, duration){
 /////////////////////////////////////////////////////////////////
 transport.performanceUpdateCallback = function(transportObj){
     db.log("transport.performanceUpdateCallback")
+    orchestra.allInstrumentSetValue("bpm", transport.bpm);
 
-    //send message to webpage?
-    //restart transport? not sure....
+    socket.sendMessage("bpm", transport.bpm);
 };
 transport.performancePropUpdateCallback =function(transportobj, propname, proptype, propvalue ){
     db.log("transport.performancePropUpdateCallback") 
@@ -350,6 +356,8 @@ transport.setBeatCallback(function(beatCount, bar, beat, transport){
 ///////////////////////////////////////////////////////////////
 // THEORY ENGINE SETUP
 /////////////////////////////////////////////////////////////////
+theory.chordChanged = name => socket.sendMessage("currentChord", name);
+
 // when the theory engine produces a list of notes,
 // send it out over udp (to networked devices)
 // also send it to local instruments in the orchestra
@@ -430,18 +438,28 @@ config.initialTheoryMsgs.forEach(function(msg){
 });
 
 
-transport.updateBpm(config.conductor.bpm);
-orchestra.allLocalInstrumentSetValue("bpm", config.conductor.bpm);
+restoreSession({
+    persistence,
+    performance,
+    defaultScore: config.scoreName,
+    defaultBpm: config.conductor.bpm
+}).then(() => {
+    socket.startWebAndSocketServer();
+    setTimeout(requestInstruments, 2000);
+    statusMelodies.playReady();
+    if(config.playerState == "play"){
+        transport.start();
+    }else{
+        // even if the player state is not play, we want to read the very first score line
+        // so that the theory engine has a starting point
+        score.onBeat(1, 1, 1, transport);
+    }
+}).catch(error => {
+    console.error("Failed to start conductor", error);
+    process.exitCode = 1;
+});
 
-// set the name of the score
-score.scoreFilename = config.scoreName;
-
-// start the socket server and the web server
-//socket.startExpressWebServer();
-//socket.startSocketServer();
-socket.startWebAndSocketServer();
-
-setTimeout(function(){
+function requestInstruments() {
     // request that all listening instruments announce themselves:
     let args = [{type: "i", value: 1}];
     let bundle = {
@@ -456,19 +474,4 @@ setTimeout(function(){
     db.log("+++++++++++sending udp message /all/req_ann", args, config.UDPSendIP, config.UDPSendPort);
     // send "requestannounce" to all active devices, so they'll re-send their announce message
     udpPort.send(bundle, config.UDPSendIP, config.UDPSendPort);
-},2000);
-
-// open the score file, 
-// and when it's open, run the score (if the config file says so)
-// make sure the midiHardwareEngine is initialized before trying to open the score
-score.openScore(function(){    
-    db.log("score.openScore PLAYREADY");
-    statusMelodies.playReady();
-    if(config.playerState == "play"){
-        transport.start();
-    }else{
-        // even if the player state is not play, we want to read the very first score line
-        // so that the theory engine has a starting point
-        score.onBeat(1, 1, 1, transport);
-    }
-});
+}

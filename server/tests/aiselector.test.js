@@ -39,6 +39,7 @@ test("chord slots save silently and restore wheel position with one send", () =>
     const sent = [];
     let socket;
     const page = {
+        connectTransport: () => () => {},
         window: { addEventListener() {}, location: new URL("http://localhost/aiselector.html") },
         document: {
             querySelectorAll: selector => selector === ".prevChord" ? slots : [svg],

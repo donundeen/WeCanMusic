@@ -1,7 +1,7 @@
 // Handle storage and retreival of data
 
 const fs = require('node:fs');
-const { readFileSync, writeFileSync } = require('fs');
+const { randomUUID } = require('node:crypto');
 
 class Persistence  {
 
@@ -24,7 +24,7 @@ class Persistence  {
     getJSON(name){
         let path = this.generateFilename(name);
         try{
-            const datastring = readFileSync(path);
+            const datastring = fs.readFileSync(path);
             let data = JSON.parse(datastring);        
             return data;
         }catch(e){
@@ -35,11 +35,15 @@ class Persistence  {
 
     saveJSON(name, json){
         let path = this.generateFilename(name);
+        const temp = this.persistenceDir + "/." + randomUUID();
         try {
-            writeFileSync(path, JSON.stringify(json, null, 2), 'utf8');
+            fs.mkdirSync(this.persistenceDir, { recursive: true });
+            fs.writeFileSync(temp, JSON.stringify(json, null, 2), { flag: "wx" });
+            fs.renameSync(temp, path);
             this.db?.log?.( 'Data successfully saved to disk');
             return true;
         } catch (error) {
+            try { fs.unlinkSync(temp); } catch { /* No temporary file to remove. */ }
             this.db?.log?.( 'An error has occurred ', error);
             return false;
         }

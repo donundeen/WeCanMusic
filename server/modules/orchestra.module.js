@@ -93,6 +93,10 @@ class Orchestra{
         return this._bpm;
     }
 
+    get midiHardwareEngine(){
+        return this._midiHardwareEngine;
+    }
+
     set midiHardwareEngine(engine){
         this._midiHardwareEngine = engine;
         this.allLocalInstrumentSetValue("midiHardwareEngine", this._midiHardwareEngine);
@@ -293,6 +297,7 @@ class Orchestra{
     }
 
     allInstrumentSetValue(prop, value){
+        if (prop === "bpm") this._bpm = value;
         this.allLocalInstrumentSetValue(prop, value);
         this.allUDPInstrumentSetValue(prop, value);
     }

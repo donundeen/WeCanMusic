@@ -50,10 +50,10 @@ ws.onclose = function(msg){
     console.log(msg);
 }
 
-ws.onmessage = function(msg) {
-    console.log("got message "+ msg);
-    console.log(JSON.stringify(msg));
-};  
+const updateTransport = connectTransport(message);
+ws.onmessage = function(event) {
+    updateTransport(JSON.parse(event.data));
+};
 
 var svgDoc = false;
 let currentRoot = "C"

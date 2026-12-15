@@ -1,4 +1,5 @@
-const fs = require('node:fs');
+const fs = require('node:fs/promises');
+const documents = require('./documentfiles.module.js');
 
 class ScoreReader  {
 
@@ -6,7 +7,8 @@ class ScoreReader  {
         this.scoreFilename = false;
         this.scoreDir = false;
         this.parsedScore = false;
-        this.scoreText = false;
+        this.scoreText = '';
+        this.pending = Promise.resolve();
         this.messageCallback = false;
         this.db = false;
         if(options.db){
@@ -31,24 +33,20 @@ class ScoreReader  {
     }
 
     loadPerformanceData(perfData){
-        // extract performanceProps data, 
-        // set internally, 
-        // and do any announcing you need to do
-        this.db?.log?.("scoreReader loadPErformanceDAta");
-        this.db?.log?.(perfData);
-        for(let i = 0; i < this.performanceProps.length; i++){
-            this[this.performanceProps[i].name] = perfData[this.performanceProps[i].name];
-            if(this.performancePropUpdateCallback){
-                this.performancePropUpdateCallback(this, this.performanceProps[i].name, this.performanceProps[i].type, this[this.performanceProps[i].name] )
-            }
+        return this.run("loadScore", perfData?.scoreFilename)
+            .then(() => this.announcePerformanceScore()).catch(error => this.reportError(error));
+    }
+
+    announcePerformanceScore() {
+        if (this.performancePropUpdateCallback) {
+            this.performancePropUpdateCallback(this, "scoreFilename", "s", this.scoreFilename);
         }
-        // opent the score 
-        let self = this;
-        this.openScore(function(){
-            if(self.performanceUpdateCallback){
-                self.performanceUpdateCallback(self);
-            }    
-        });
+        if (this.performanceUpdateCallback) this.performanceUpdateCallback(this);
+    }
+
+    reportError(error) {
+        if (this.onError) this.onError(error.message);
+        else console.error(error);
     }
 
     setMessageCallback(callback){
@@ -59,38 +57,90 @@ class ScoreReader  {
         this.scoreDir = dir;
     }
 
-    getScoreList(callback){
-        // get list of all files in dir
-        fs.readdir(this.scoreDir, (err, files) => {
-            callback(files);
-        });        
+    listScores() {
+        return documents.list(this.scoreDir);
     }
 
-    openScore(callback){
-        let self = this;
-        fs.readFile(self.scoreDir + "/" + self.scoreFilename, 'utf8', (err, data) => {
-            if (err) {
-                console.error(err);
-                return;
+    getScoreList(callback) {
+        return this.listScores().then(callback).catch(error => this.reportError(error));
+    }
+
+    file(name) {
+        return documents.file(this.scoreDir, name);
+    }
+
+    openScore(callback) {
+        return this.run("startup", this.scoreFilename).then(() => callback?.(this.scoreText))
+            .catch(error => this.reportError(error));
+    }
+
+    // Keep edits, switches and file operations in the order they were requested.
+    run(action, data, onSelectionChange) {
+        return this.enqueue(async () => {
+            const previous = this.scoreFilename;
+            const result = await this.applyAction(action, data);
+            if (previous !== result.scoreName) {
+                this.onSelectionChanged?.();
+                await onSelectionChange?.();
             }
-            self.scoreText = data;
-            if(callback){
-                callback(self.scoreText);
-            }
+            return result;
         });
     }
 
-    writeScore(callback){
-        let fullPath = this.scoreDir + "/" + this.scoreFilename;
-        this.db?.log?.("writing score", this.scoreFilename, this.scoreText, this.scoreDir, fullPath);
-        fs.writeFile(fullPath, this.scoreText, err => {
-            if (err) {
-                console.error(err);
-            } else {
-                // file written successfully
-                callback(this);
+    enqueue(operation) {
+        const result = this.pending.then(operation);
+        this.pending = result.catch(() => {});
+        return result;
+    }
+
+    async read(name) {
+        if (!(await fs.lstat(this.file(name))).isFile()) throw new Error("Invalid score file.");
+        return fs.readFile(this.file(name), "utf8");
+    }
+
+    async applyAction(action, data) {
+        let name = this.scoreFilename;
+        let text = this.scoreText;
+        if (action === "startup" || action === "loadScore") {
+            const files = await this.listScores();
+            name = action === "startup" && !files.includes(data) ? files[0] || null : data;
+            if (action === "loadScore" && !files.includes(name)) throw new Error("Score not found.");
+            text = name ? await this.read(name) : "";
+        } else if (action === "createScore" && !name) {
+            name = data.newName;
+            text = "";
+            await fs.writeFile(this.file(name), text, { flag: "wx" });
+        } else {
+            if (!name || data?.scoreName !== name) throw new Error("The active score changed. Select it again.");
+            const file = this.file(name);
+            if (!(await fs.lstat(file)).isFile()) throw new Error("Invalid score file.");
+            switch (action) {
+                case "saveScore":
+                    if (typeof data.text !== "string") throw new Error("Invalid score text.");
+                    text = data.text;
+                    await fs.writeFile(file, text);
+                    break;
+                case "duplicateScore":
+                    name = await documents.duplicate(this.scoreDir, name, text);
+                    break;
+                case "renameScore":
+                    name = await documents.rename(this.scoreDir, name, data.newName);
+                    break;
+                case "deleteScore": {
+                    const files = await this.listScores();
+                    const index = files.indexOf(name);
+                    name = files[index + 1] || files[index - 1] || null;
+                    text = name ? await this.read(name) : "";
+                    await fs.unlink(file);
+                    break;
+                }
+                default:
+                    throw new Error("Invalid score operation.");
             }
-        });
+        }
+        this.scoreFilename = name;
+        this.scoreText = text;
+        return { scoreName: name, text };
     }
 
     onBeat(beatCount, bar, beat, transport){

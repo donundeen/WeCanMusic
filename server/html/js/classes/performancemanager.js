@@ -1,119 +1,101 @@
 class PerformanceManager {
     constructor(divID) {
         this.performanceContainer = document.getElementById(divID);
-        this.currentScoreName = null;
-        this.currentPerformanceName = null;
         this.scoreList = [];
         this.performanceList = [];
-
-        this.sendScoreCallback= null;
-        this.sendPerformanceCallback = null;
-        this.getPerformanceCallback = null;
-        this.getScoreCallback = null;
-
-        this.init();
+        this.currentScoreName = null;
+        this.currentPerformanceName = null;
+        this.scoreSelect = this.bindControls("Score");
+        this.performanceSelect = this.bindControls("Performance");
     }
 
-    init(){
-        let self = this;
-        $(".sendScore", this.performanceContainer).click(function(){
-            self.currentScoreName = $(".scoreNameText", self.performanceContainer).val();
-            if(self.sendScoreCallback){
-                self.sendScoreCallback();
-            }
-        });
-
-        $(".sendPerformance", this.performanceContainer).click(function(){
-            console.log("sendperformance clicked");
-            self.currentPerformanceName = $(".performanceNameText", this.performanceContainer).val();
-            if(self.sendPerformanceCallback){
-                console.log("sendPerformanceCallback");
-                self.sendPerformanceCallback();
-            }
-        });
-
-        $(".getPerformance", this.performanceContainer).click(function(){
-            let newperformance = $(".performanceSelect").val();
-            if(self.getPerformanceCallback){
-                self.getPerformanceCallback(newperformance);
-            }
-        });
-
-        $(".performanceSelect", this.performanceContainer ).change(function(event, ui){
-            let newperformance = $(event.target).val();
-            self.currentPerformanceName = newperformance;
-            $(".performanceNameText", self.performanceContainer).val(newperformance);
-            console.log("selecting   " + newperformance);
-            if(self.getPerformanceCallback){
-                self.getPerformanceCallback(newperformance);
-            }
-        });        
-
-        $(".getScore", this.performanceContainer).click(function(){
-            let newscore = $(".scoreSelect").val();
-            if(self.getScoreCallback){
-                self.getScoreCallback(newscore);
-            }
-        });
-
-        $(".scoreselect", this.performanceContainer).change(function(event, ui){
-            let newscore = $(event.target).val();
-            self.currentScoreName = newscore;   
-            $(".scoreNameText", self.performanceContainer).val(newscore);
-            console.log("selecting   " + newscore);
-            if(self.getScoreCallback){
-                self.getScoreCallback(newscore);
-            }
-        }); 
-
+    bindControls(type) {
+        const kind = type.toLowerCase();
+        const controls = this.performanceContainer.querySelector("." + kind + "Controls");
+        const select = controls.querySelector("." + kind + "Select");
+        const name = () => this["current" + type + "Name"];
+        const send = (action, data) => this[kind + "Action"](action + type, data);
+        const current = () => ({ [kind + "Name"]: name() });
+        const rename = newName => {
+            if (newName && newName !== name()) send("rename", { ...current(), newName });
+        };
+        select.onchange = () => {
+            if (select.value) send("load", select.value);
+        };
+        controls.querySelector(".duplicate" + type).onclick = () => send("duplicate", current());
+        controls.querySelector(".rename" + type).onclick = () =>
+            rename(window.prompt("Rename " + kind, name())?.trim());
+        controls.querySelector(".delete" + type).onclick = () => {
+            if (window.confirm('Delete "' + name() + '"? This cannot be undone.')) send("delete", current());
+        };
+        controls.querySelector(".timestamp" + type).onclick = () => {
+            const now = new Date();
+            const stamp = [now.getFullYear() % 100, now.getMonth() + 1, now.getDate(), now.getHours(), now.getMinutes()]
+                .map(value => String(value).padStart(2, "0")).join("");
+            const dot = name().lastIndexOf(".");
+            const split = dot > 0 ? dot : name().length;
+            const base = name().slice(0, split).replace(/(?:_\d{10})+$/, "");
+            rename(base + "_" + stamp + name().slice(split));
+        };
+        controls.querySelector(".create" + type).onclick = () => {
+            const suggestion = type === "Score" ? "score.txt" : "performance.json";
+            const newName = window.prompt("New " + kind + " filename", suggestion)?.trim();
+            if (newName) send("create", { newName });
+        };
+        return select;
     }
 
-    
-    updateCurrentScoreName(scorename){
-        this.currentScoreName = scorename;
-        $(".scoreNameText", this.performanceContainer).val(scorename);
+    setStatus(kind, text, error) {
+        const status = this.performanceContainer.querySelector("." + kind + "Status");
+        status.textContent = text;
+        status.classList.toggle("error", Boolean(error));
     }
 
-    updateCurrentPerformanceName(performancename){
-        this.currentPerformanceName = performancename;
-        $(".performanceNameText", this.performanceContainer).val(performancename);
+    setScoreStatus(text, error) {
+        this.setStatus("score", text, error);
     }
 
-    buildScoreListOptions(){
+    setPerformanceStatus(text, error) {
+        this.setStatus("performance", text, error);
+    }
 
-        console.log("building score list options", this.scoreList);
-        $(".scoreSelect", this.performanceContainer).empty();
-        $(".scoreSelect", this.performanceContainer).append('<option value="">SELECT SCORE</option>');
-
-        for(let i = 0; i < this.scoreList.length; i++){
-            let selected = "";
-            if(this.scoreList[i] == this.currentScoreName){
-                selected = "SELECTED"
-            }
-            let elem = $("<option value='"+this.scoreList[i]+"' "+selected+">"+this.scoreList[i]+"</option>");
-            $(".scoreSelect", this.performanceContainer).append(elem);
+    refresh(type) {
+        const kind = type.toLowerCase();
+        const select = this[kind + "Select"];
+        const current = this["current" + type + "Name"];
+        const names = new Set(this[kind + "List"]);
+        if (current) names.add(current);
+        select.replaceChildren();
+        if (!current) select.add(new Option(kind + ": Select…", ""));
+        for (const name of names) select.add(new Option(kind + ": " + name, name));
+        select.value = current || "";
+        select.disabled = this.busy || this.performanceBusy || !names.size;
+        const controls = this.performanceContainer.querySelector("." + kind + "Controls");
+        for (const button of controls.querySelectorAll("button")) {
+            const create = button.classList.contains("create" + type);
+            button.hidden = create === Boolean(current);
+            button.disabled = this.busy || this.performanceBusy || button.hidden;
         }
     }
 
-
-    buildPerformanceListOptions(){
-        $(".performanceSelect", this.performanceContainer).empty();
-        $(".performanceSelect", this.performanceContainer).append('<option value="">SELECT PERFORMANCE</option>');
-
-        if(!this.performanceList || this.performanceList.length == 0){
-            return;
-        }
-        for(let i = 0; i < this.performanceList.length; i++){
-            let selected = "";
-            if(this.performanceList[i] == this.currentPerformanceName){
-                selected = "SELECTED"
-            }
-            let elem = $("<option value='"+this.performanceList[i]+"' "+selected+">"+this.performanceList[i]+"</option>");
-            $(".performanceSelect", this.performanceContainer).append(elem);
-        }
-
-
+    setScoreBusy(busy) {
+        this.busy = busy;
+        this.refresh("Score");
+        this.refresh("Performance");
     }
-}   
 
+    setPerformanceBusy(busy) {
+        this.performanceBusy = busy;
+        this.setScoreBusy(this.busy);
+    }
 
+    updateCurrentScoreName(name) {
+        this.currentScoreName = name;
+        this.setScoreBusy(false);
+    }
+
+    updateCurrentPerformanceName(name) {
+        this.currentPerformanceName = name;
+        this.setPerformanceBusy(false);
+    }
+}

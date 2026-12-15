@@ -9,6 +9,7 @@
         <script src="./js/classes/transport.js" defer></script>
         <script src="./js/conductor.js" defer></script>
         <link rel="stylesheet" href="./css/conductor.css">
+        <link rel="stylesheet" href="./css/transport.css">
         <link rel="stylesheet" href="./css/jquery-ui.css">
         <link rel="stylesheet" href="./css/jquery-ui.theme.css">
         <link rel="stylesheet" href="./css/scoreeditor.css">
@@ -30,13 +31,16 @@
                 <button type="button" class="pause" aria-label="Pause" title="Pause">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="5" height="16" rx="1"/><rect x="14" y="4" width="5" height="16" rx="1"/></svg>
                 </button>
-                <button type="button" class="reset" aria-label="Reset" title="Reset">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h3v16H4zm16 0L8 12l12 8z"/></svg>
-                </button>
                 <div class="position" role="timer" aria-label="Score position">
                     <span>Measure<strong class="measureValue">000</strong></span>
                     <span>Beat<strong class="beatValue">00</strong></span>
                 </div>
+                <label class="tempo">BPM
+                    <input class="bpm" title="Press Space to tap tempo" aria-keyshortcuts="Space" type="number" min="1" max="999" required disabled>
+                </label>
+                <button class="tapTempo" type="button" disabled>Tap Tempo</button>
+                <button class="mno" type="button" title="all midi notes off" aria-label="MNO — double-click for all MIDI notes off">MNO</button>
+                <div class="chordDisplay">Chord<strong class="chordValue">—</strong></div>
             </div>
             <div class="scoreEditor">
                 <div class="prevChords" role="group" aria-label="Saved chords">
@@ -49,29 +53,27 @@
                     <div class="score" id="scoreDivID" tabindex="0"></div>
             </div>
             <div class="performanceManager" id="performanceManager">
-                <div class="scorePerfSelection container buttonSet">
-                    <div class="item">
-                        <select class="scoreSelect centerMe">
-                            <option value="">SELECT SCORE</option>
-                        </select>
-                        <div class="item getScore  button ">Get Score</div>
+                <div class="scoreControls" role="group" aria-label="Score files">
+                    <select class="scoreSelect" aria-label="Score" disabled></select>
+                    <div class="fileActions">
+                        <button type="button" class="duplicateScore" disabled>Duplicate</button>
+                        <button type="button" class="renameScore" disabled>Rename</button>
+                        <button type="button" class="deleteScore" disabled>Delete</button>
+                        <button type="button" class="timestampScore" title="Set the score timestamp to local time (YYMMDDHHmm)" disabled>Timestamp</button>
+                        <button type="button" class="createScore" hidden>New</button>
                     </div>
-                    <div class="item">
-                        <input type="text" class="scoreNameText centerMe" size="25">
-                        <div class="item sendScore button">Send Score</div>
-                    </div>
+                    <small class="scoreStatus" role="status"></small>
                 </div>
-                <div class="scorePerfSelection container buttonSet">
-                    <div class="item">
-                        <select class="performanceSelect centerMe">
-                            <option value="">SELECT Performance</option>
-                        </select>
-                        <div class="item getPerformance  button ">Get Performance</div>
+                <div class="performanceControls" role="group" aria-label="Performance files">
+                    <select class="performanceSelect" aria-label="Performance" disabled></select>
+                    <div class="fileActions">
+                        <button type="button" class="duplicatePerformance" disabled>Duplicate</button>
+                        <button type="button" class="renamePerformance" disabled>Rename</button>
+                        <button type="button" class="deletePerformance" disabled>Delete</button>
+                        <button type="button" class="timestampPerformance" title="Set the performance timestamp to local time (YYMMDDHHmm)" disabled>Timestamp</button>
+                        <button type="button" class="createPerformance" hidden>New</button>
                     </div>
-                    <div class="item">
-                        <input type="text" class="performanceNameText centerMe" size="25">
-                        <div class="item sendPerformance button">Send Performance</div>
-                    </div>
+                    <small class="performanceStatus" role="status"></small>
                 </div>
             </div>
 

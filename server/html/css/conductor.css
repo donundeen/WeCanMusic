@@ -31,10 +31,6 @@ div{
     align-items: flex-start;
 }
 
-#transportDiv{
-    min-width: max-content;
-}
-
 .column1 .scoreEditor,
 .column1 .performanceManager{
     min-width: 0;
@@ -82,34 +78,11 @@ div{
 .performanceManager{
     display: flex;
     flex-direction: row;
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
     gap: 1em;
     width: 100%;
 }
 
-.scorePerfSelection{
-    flex: 1 1 0;
-    min-width: 0;
-    height: fit-content;
-    margin-bottom: 0;
-}
-
-.scorePerfSelection .item{
-    padding:unset;
-    padding-top: .1em;
-    padding-left: .5em;
-    padding-right: .5em;
-    height:fit-content;
-}
-.scorePerfSelection .item .centerMe{
-    padding:unset;
-    margin-top: .7em;
-    padding-left: .5em;
-    padding-right: .5em;
-    border:1px solid purple;
-}
-
-  
 .line { 
     display:block;
 }
@@ -210,4 +183,37 @@ div{
 
 .button:active{
     background-color: rgb(43, 186, 226);
+}
+
+:is(.scoreControls, .performanceControls) {
+    display: flex;
+    flex: 1 1 280px;
+    min-width: 0;
+    flex-direction: column;
+    gap: 6px;
+}
+:is(.scoreControls, .performanceControls) select {
+    width: 100%;
+    min-width: 0;
+}
+:is(.scoreControls, .performanceControls) button, :is(.scoreControls, .performanceControls) select {
+    border: 1px solid var(--edge, #888);
+    border-radius: 7px;
+    padding: 7px 9px;
+    cursor: pointer;
+}
+:is(.scoreControls, .performanceControls) :is(.deleteScore, .deletePerformance) { border-color: #b45a60; }
+:is(.scoreControls, .performanceControls) :is(.scoreStatus, .performanceStatus) { width: 100%; }
+:is(.scoreControls, .performanceControls) :is(.scoreStatus, .performanceStatus).error { color: var(--error, #d54545); }
+
+.performanceManager .fileActions {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 4px;
+}
+.performanceManager .fileActions button {
+    flex: 1 0 auto;
+    white-space: nowrap;
+    font: 12px Arial, sans-serif;
+    padding: 7px 4px;
 }

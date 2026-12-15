@@ -1,4 +1,3 @@
-const WEBSOCKET_PORT = 8001;
 const WEBSERVER_PORT = 8002;
 
 Array.prototype.rotateRight = function( n ) {
@@ -20,7 +19,8 @@ console.log(host);
 //  const ws = new WebSocket('ws://localhost:8080');
 //const ws = new WebSocket('ws://192.168.4.34:8080');
 //const ws = new WebSocket('ws://10.102.134.110:8080');
-const ws = new WebSocket('ws://'+host+':'+WEBSOCKET_PORT);
+const wsProtocol = window.location.protocol === "https:" ? "wss:" : "ws:";
+const ws = new WebSocket(`${wsProtocol}//${window.location.host}/`);
 
 // 1 2 3 4 6 8 16
 const noteLengths = [4,2,1.33333,1,.66667,.5]; // multiples of a quarter note (1)
@@ -68,10 +68,10 @@ ws.onclose = function(msg){
     console.log(msg);
 }
 
-ws.onmessage = function(msg) {
-    console.log("got message "+ msg);
-    console.log(JSON.stringify(msg));
-};  
+const updateTransport = connectTransport(message);
+ws.onmessage = function(event) {
+    updateTransport(JSON.parse(event.data));
+};
 
 var svgDoc = false;
 let currentRoot = "C"

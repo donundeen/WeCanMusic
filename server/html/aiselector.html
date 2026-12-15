@@ -5,7 +5,9 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"/>
 <meta http-equiv="Pragma" content="no-cache"/>
 <meta http-equiv="Expires" content="0"/>    
+<link rel="stylesheet" href="./css/transport.css">
 <link rel="stylesheet" href="./css/aiselector.css">
+<script src="./js/classes/transport.js" defer></script>
 <script src="./js/jquery-3.7.1.min.js" defer></script>
 
 <style>
@@ -27,15 +29,27 @@
 
 </head>
 <body>
-  <div class="conductorlink">
-<a href="conductor.html">Conductor</a>
-</div>
+<div class="selectorRow">
 <div class="prevChords">
   <div class="prevChord p1"></div>  
   <div class="prevChord p2"></div>  
   <div class="prevChord p3"></div>  
   <div class="prevChord p4"></div>  
   <div class="prevChord p5"></div>  
+</div>
+            <div class="transport" id="transportDiv">
+                <a href="conductor.html">Conductor</a>
+                <div class="item button stop">Stop</div>
+                <div class="item button play">Play</div>
+                <div class="item button pause">Pause</div>
+                <div class="item position">0 : 0</div>
+                <label class="tempo">BPM
+                    <input class="bpm" title="Press Space to tap tempo" aria-keyshortcuts="Space" type="number" min="1" max="999" required disabled>
+                </label>
+                <button class="tapTempo" type="button" disabled>Tap Tempo</button>
+                <button class="mno" type="button" title="all midi notes off" aria-label="MNO — double-click for all MIDI notes off">MNO</button>
+                <div class="chordDisplay">Chord<strong class="chordValue">—</strong></div>
+            </div>
 </div>
   <svg id="Layer_1" data-name="Layer 1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 150 2033.19 1328.44">
   <defs>

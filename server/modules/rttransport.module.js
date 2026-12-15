@@ -86,6 +86,7 @@ class Transport {
         }
         this.bpm = bpm;
         this.setNoteLengths();
+        this.onBpmChanged?.();
     }
 
     setNoteLengths(){

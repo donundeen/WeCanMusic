@@ -112,13 +112,28 @@ class TheoryEngine {
         this.midiListCallback(list);
     }
 
+    get currentHarmonyLabel() {
+        if (this.curBestSetChordOrScale === "scale" && this.curScale) {
+            const suffix = {
+                minorpentatonic: "mP",
+                majorpentatonic: "MP",
+                blues: "B"
+            }[this.curScaleName];
+            const root = this.curScale.tonic.toString(true).replace(/^./, letter => letter.toUpperCase());
+            return root + (suffix || " " + this.curScaleName);
+        }
+        return this.curChord?.name || "";
+    }
+
     bestSetIsChord() {
+        this.curBestSetChordOrScale = "chord";
         this.bestNoteSetMidi = this.chordNoteSetMidi;
         this.curBestSetName = this.curChordName;
         this.getBestNoteMidiList();
     }
 
     bestSetIsScale() {
+        this.curBestSetChordOrScale = "scale";
         this.bestNoteSetMidi = this.scaleNoteSetMidi;
         this.curBestSetName = this.curScaleName;
         this.getBestNoteMidiList();
@@ -136,17 +151,17 @@ class TheoryEngine {
 
     // setter commands
     runSetter(command) {
-        // if there's spaces, split and run each one
-        command = command.trim();
-        this.db?.log?.("runSetter " , command);
-        let self = this;
-        if(command.match(/ /)){
-            let split = command.split(" ");
-            split.forEach(function(com){
-                self.runSetter(com.trim());
-            });
-            return;
+        // Publish once after the root and quality have both been applied.
+        const previous = this.currentHarmonyLabel;
+        for (const part of command.trim().split(/\s+/)) {
+            if (part) this.applySetter(part);
         }
+        const label = this.currentHarmonyLabel;
+        if (label !== previous) this.chordChanged?.(label);
+    }
+
+    applySetter(command) {
+        this.db?.log?.("runSetter " , command);
         if(command.match(/^[a-gA-G][b#♭]?[0-9]?$/)){
             this.setNote(command);
         }else if(teoria.Scale.KNOWN_SCALES.indexOf(command.toLowerCase()) >= 0){

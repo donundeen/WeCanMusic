@@ -23,12 +23,42 @@
     margin: 1px;
 }
 
-.conductorLink {
-    position: absolute;
-    top:5px;
-    left: 5px;
-}
-
 .selectedPrevChord{
     background-color: lightgray;
+}
+.selectorRow {
+    --row-height: 44px;
+    display: flex;
+    align-items: stretch;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin: 8px 0;
+}
+.selectorRow .prevChords {
+    flex: 1 1 300px;
+    width: auto;
+    gap: 4px;
+    margin: 0;
+}
+.selectorRow .prevChord {
+    flex: 1 1 0;
+    min-width: 0;
+    box-sizing: border-box;
+    min-height: var(--row-height);
+}
+.selectorRow #transportDiv {
+    min-height: var(--row-height);
+    margin: 0;
+}
+
+.selectorRow #transportDiv a {
+    padding: 8px 4px;
+    font: bold 12px Arial, sans-serif;
+}
+.selectorRow #transportDiv .chordDisplay {
+    padding: 2px 8px;
+}
+.selectorRow #transportDiv .chordValue {
+    font-size: 18px;
+    line-height: 1;
 }

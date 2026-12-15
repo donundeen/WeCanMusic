@@ -128,3 +128,66 @@ test("Shift+arrows swap only the selected beat and follow it across measures", (
     assert.equal(bars[0].classList.has("selected"), false);
     assert.equal(saves.length, 6);
 });
+
+for (const root of ["html", "html_new"]) {
+    test(root + " score shortcuts undo and redo typing, empty measures and deletion", () => {
+        const container = {
+            children: [],
+            set innerHTML(value) { this.children = []; },
+            addEventListener(event, handler) { this[event] = handler; },
+            appendChild(bar) { this.children.push(bar); },
+            focus() { this.focusin(); },
+            querySelectorAll(selector) {
+                if (selector === ".bar") return this.children;
+                if (selector === ".beat") return this.children.flatMap(bar => bar.beats);
+                return [];
+            }
+        };
+        const document = { getElementById: () => container, addEventListener() {} };
+        const source = fs.readFileSync(require.resolve("../" + root + "/js/classes/scoreeditor.js"), "utf8");
+        const score = vm.runInNewContext(source + "\nnew NewScore('score')", { document });
+        score.createBar = () => ({
+            beats: Array.from({ length: 4 }, () => ({ innerText: "" })),
+            querySelectorAll() { return this.beats; },
+            querySelector() { return {}; }
+        });
+        const saves = [];
+        score.changeCallback = () => saves.push(score.scoreToText());
+        function commandZ(shiftKey = false) {
+            let prevented = false;
+            container.keydown({
+                key: shiftKey ? "Z" : "z", metaKey: true, shiftKey,
+                preventDefault() { prevented = true; }, stopPropagation() {}
+            });
+            assert.ok(prevented);
+        }
+        score.loadScore("a", "1:1 C M");
+        container.children[0].beats[0].innerText = "D m";
+        commandZ();
+        commandZ(true);
+        assert.deepEqual(saves, ["1:1 C M", "1:1 D m"]);
+        container.appendChild(score.createBar());
+        score.scoreChanged();
+        assert.equal(score.scoreToText(true), "1:1 D m\n2:1");
+        score.loadScore("a", "1:1 D m");
+        commandZ();
+        assert.equal(container.children.length, 1);
+        commandZ(true);
+        assert.equal(container.children.length, 2);
+        container.children = [];
+        score.scoreChanged();
+        commandZ();
+        assert.equal(container.children.length, 2);
+        commandZ(true);
+        assert.equal(container.children.length, 0);
+        commandZ();
+        container.children[0].beats[0].innerText = "F 7";
+        score.scoreChanged();
+        commandZ(true);
+        assert.equal(score.scoreToText(), "1:1 F 7");
+        score.loadScore("b", "1:1 F 7");
+        const count = saves.length;
+        commandZ();
+        assert.equal(saves.length, count);
+    });
+}

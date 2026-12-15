@@ -1,0 +1,144 @@
+#transportDiv { flex-wrap: wrap; }
+
+#transportDiv .tempo {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 0 5px;
+    font: bold 12px Arial, sans-serif;
+}
+
+#transportDiv .bpm {
+    width: 7ch;
+    padding: 5px;
+    border: 1px solid #526984;
+    border-radius: 6px;
+    background: #050d18;
+    color: var(--accent, #99f6e4);
+    font: bold 18px monospace;
+}
+
+#transportDiv {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px;
+    margin-bottom: 10px;
+    border: 1px solid var(--edge);
+    border-radius: 16px;
+    background: var(--panel);
+}
+
+#transportDiv a {
+    padding: 12px 6px;
+    font: bold 12px Arial, sans-serif;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    text-decoration: none;
+}
+
+#transportDiv button {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 1px solid var(--edge);
+    border-radius: 50%;
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
+#transportDiv svg {
+    width: 22px;
+    height: 22px;
+    fill: currentColor;
+}
+
+#transportDiv .play {
+    width: 50px;
+    height: 50px;
+    background: var(--accent);
+    border-color: transparent;
+    color: var(--base);
+}
+
+#transportDiv .play:hover { background: #99f6e4; }
+#transportDiv button:active { transform: scale(.94); }
+
+#transportDiv .position {
+    display: flex;
+    align-items: center;
+    margin-left: 4px;
+    padding: 5px 0;
+    background: #050d18;
+    border: 1px solid #324964;
+    border-radius: 9px;
+    box-shadow: inset 0 2px 5px #0008;
+}
+
+#transportDiv .position span {
+    padding: 0 10px;
+    text-align: center;
+    font: bold 10px/1.2 Arial, sans-serif;
+    color: #a4bcd4;
+    text-transform: uppercase;
+    letter-spacing: .08em;
+}
+
+#transportDiv .position span + span { border-left: 1px solid #324964; }
+
+#transportDiv .position strong {
+    display: block;
+    color: var(--accent);
+    font: bold 24px/1.1 ui-monospace, Menlo, monospace;
+    text-shadow: 0 0 9px #5eead444;
+}
+
+#transportDiv .mno,
+#transportDiv .tapTempo {
+    width: auto;
+    padding: 0 12px;
+    min-height: 36px;
+    border-radius: 9px;
+    white-space: nowrap;
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
+#transportDiv .tapTempo.tapped {
+    background: var(--accent, #99f6e4);
+    color: #050d18;
+}
+
+#transportDiv .mno {
+    color: #ffb4ad;
+    background: #421e27;
+    border: 1px solid #b45a60;
+    user-select: none;
+}
+
+#transportDiv {
+    max-width: 100%;
+    box-sizing: border-box;
+}
+#transportDiv .chordDisplay {
+    margin-left: auto;
+    min-width: 5em;
+    padding: 5px 10px;
+    border: 1px solid #324964;
+    border-radius: 9px;
+    background: #050d18;
+    color: #a4bcd4;
+    text-align: center;
+    font: bold 10px/1.2 Arial, sans-serif;
+    text-transform: uppercase;
+    letter-spacing: .08em;
+}
+#transportDiv .chordValue {
+    display: block;
+    color: var(--accent, #5eead4);
+    font: bold 22px/1.2 ui-monospace, monospace;
+    text-transform: none;
+    letter-spacing: normal;
+}
