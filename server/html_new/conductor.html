@@ -1,5 +1,6 @@
 <html>
     <head>
+        <meta name="viewport" content="width=device-width, initial-scale=1">
         <script src="./js/jquery-3.7.1.min.js" defer></script>
         <script src="./js/chordslots.js" defer></script>
         <script src="./js/jquery-ui.js" defer></script>
@@ -16,12 +17,13 @@
         <link rel="stylesheet" href="./css/jquery-ui.theme.css">
         <link rel="stylesheet" href="./css/scoreeditor.css">
         <link rel="stylesheet" href="./css/dark.css">
+        <link rel="stylesheet" href="./css/workspace.css">
+        <script src="./js/workspace.js" defer></script>
     </head>
     <body>
     
-    <div class="container">
-        <div class="column column1 item">
-
+    <header class="conductorHeader">
+        <div class="playbackControls">
             <div class="transport" id="transportDiv" role="group" aria-label="Playback controls">
                 <a href="aiselector.html" title="Open live chord selector">Live</a>
                 <button type="button" class="stop" aria-label="Stop" title="Stop">
@@ -44,7 +46,6 @@
                 <button class="mno" type="button" title="all midi notes off" aria-label="MNO — double-click for all MIDI notes off">MNO</button>
                 <div class="chordDisplay">Chord<strong class="chordValue">—</strong></div>
             </div>
-            <div class="scoreEditor">
                 <div class="prevChords" role="group" aria-label="Saved chords">
                     <button type="button" class="prevChord"></button>
                     <button type="button" class="prevChord"></button>
@@ -52,6 +53,30 @@
                     <button type="button" class="prevChord"></button>
                     <button type="button" class="prevChord"></button>
                 </div>
+        </div>
+            <details class="synthPanel" id="synthPanel">
+                <summary>
+                    <strong>MIDI Synth</strong>
+                    <span class="synthStatus" role="status">FluidSynth · Checking…</span>
+                </summary>
+                <div class="synthBody">
+                    <div class="fontPicker">SoundFont
+                        <select class="soundfontSelect" aria-label="SoundFont" disabled></select>
+                        <button type="button" class="uploadSoundfont" title="Upload a SoundFont">Upload</button>
+                        <input type="file" class="soundfontFile" accept=".sf2,.sf3" hidden>
+                    </div>
+                    <small class="uploadStatus" role="status"></small>
+                    <small class="soundfontStatus" role="status"></small>
+                    <span class="synthMessage" role="status"></span>
+                    <a class="installSynth" href="install-fluidsynth.html" target="_blank" rel="noopener" hidden>How to install FluidSynth</a>
+                    <button type="button" class="restartSynth" hidden disabled>Restart FluidSynth</button>
+                    <button type="button" class="stopSynth" hidden disabled>Stop FluidSynth</button>
+                </div>
+            </details>
+    </header>
+    <main class="workspace">
+        <div class="column column1" id="scorePane">
+            <div class="scoreEditor">
                     <div class="score" id="scoreDivID" tabindex="0"></div>
             </div>
             <div class="performanceManager" id="performanceManager">
@@ -81,26 +106,10 @@
 
         </div>
 
-        <div class="column column2">
-            <details class="synthPanel" id="synthPanel">
-                <summary>
-                    <strong>MIDI Synth</strong>
-                    <span class="synthStatus" role="status">FluidSynth · Checking…</span>
-                </summary>
-                <div class="synthBody">
-                    <div class="fontPicker">SoundFont
-                        <select class="soundfontSelect" aria-label="SoundFont" disabled></select>
-                        <button type="button" class="uploadSoundfont" title="Upload a SoundFont">Upload</button>
-                        <input type="file" class="soundfontFile" accept=".sf2,.sf3" hidden>
-                    </div>
-                    <small class="uploadStatus" role="status"></small>
-                    <small class="soundfontStatus" role="status"></small>
-                    <span class="synthMessage" role="status"></span>
-                    <a class="installSynth" href="install-fluidsynth.html" target="_blank" rel="noopener" hidden>How to install FluidSynth</a>
-                    <button type="button" class="restartSynth" hidden disabled>Restart FluidSynth</button>
-                    <button type="button" class="stopSynth" hidden disabled>Stop FluidSynth</button>
-                </div>
-            </details>
+        <div id="paneDivider" role="separator" tabindex="0" aria-label="Score editor size"
+             aria-controls="scorePane" aria-orientation="vertical"
+             title="Drag or use arrow keys to resize. Double-click to reset."></div>
+        <div class="column column2" id="instrumentPane">
             <div class="drawboxControls" role="group" aria-label="Drawbox instruments">
                 <button type="button" id="addDrawbox">+ Add Drawbox Instrument</button>
                 <button type="button" id="startAllDrawboxes" title="Start all drawboxes together from X = 0" disabled>Start All</button>
@@ -155,6 +164,6 @@
 
             </div>
         </div>  
-    </div>      
+    </main>
     </body>
 </html>

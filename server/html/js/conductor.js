@@ -37,6 +37,7 @@ $(function() {
     /***************** SCORE EDITOR SETUP *****************/
     let score = new NewScore('scoreDivID'); // Initialize with the ID of the score div
  //   score.textToScore("1:1 Gm\n2:1 Fm\n6:2 A M\n8:1 Fm\n9:1 Gm");
+    score.bindChordButtons(document.querySelectorAll(".prevChords .prevChord"));
     const editorId = Math.random().toString(36).slice(2);
     const editor = score.barsContainer;
     editor.inert = true;

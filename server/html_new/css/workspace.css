@@ -1,0 +1,91 @@
+body {
+    box-sizing: border-box;
+    height: 100vh;
+    height: 100dvh;
+    margin: 0;
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    overflow: hidden;
+}
+.conductorHeader {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(310px, 2fr);
+    align-items: start;
+    gap: 12px;
+    flex: none;
+    max-height: 60%;
+    overflow: auto;
+}
+.conductorHeader #transportDiv {
+    min-width: 0;
+    max-height: none;
+    margin-bottom: 6px;
+}
+.conductorHeader .buttonSet { display: flex; align-items: center; gap: 4px; }
+.conductorHeader .synthPanel { min-width: 0; margin: 0; }
+.prevChords { display: flex; gap: 4px; }
+.prevChords .prevChord {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 44px;
+    font: inherit;
+    border: 1px solid var(--edge, #999);
+    border-radius: 10px;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+    touch-action: manipulation;
+}
+.workspace {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: var(--score-size, 55%) 16px minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+}
+.workspace .column {
+    min-width: 0;
+    min-height: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+}
+#scorePane { display: flex; flex-direction: column; gap: 8px; }
+.scoreEditor { flex: 1 0 140px; min-width: 0; }
+.scoreEditor .score {
+    box-sizing: border-box;
+    margin: 0;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    min-width: 0;
+    resize: none;
+}
+.performanceManager { flex: none; }
+#paneDivider {
+    display: grid;
+    place-items: center;
+    cursor: col-resize;
+    touch-action: none;
+    user-select: none;
+    background: linear-gradient(var(--edge, #abb5bf), var(--edge, #abb5bf)) center / 1px 100% no-repeat;
+}
+#paneDivider::after {
+    content: "";
+    width: 6px;
+    height: 52px;
+    border-radius: 6px;
+    background: var(--edge, #85929e);
+}
+#paneDivider:is(:hover, :focus-visible, :active)::after { background: var(--accent, #087d89); }
+@media (max-width: 980px) {
+    .conductorHeader { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+}
+@media (max-width: 680px) {
+    .workspace {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: var(--score-size, 55%) 16px minmax(0, 1fr);
+    }
+    #paneDivider { cursor: row-resize; background-size: 100% 1px; }
+    #paneDivider::after { width: 52px; height: 6px; }
+}

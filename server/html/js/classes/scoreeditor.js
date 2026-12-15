@@ -58,6 +58,47 @@ class NewScore {
         this.changeCallback?.();
     }
 
+    chordAtBeat(selected) {
+        const beats = Array.from(this.barsContainer.querySelectorAll('.beat'));
+        for (let i = beats.indexOf(selected); i >= 0; i--) {
+            const text = beats[i].innerText.trim();
+            if (/^[A-G][#b♭]?/i.test(text)) return text;
+        }
+    }
+
+    bindChordButtons(buttons) {
+        const touchSaves = new Map();
+        buttons.forEach((button, index) => {
+            let saved;
+            const save = bindChordSlot(index, chord => {
+                saved = chord;
+                button.textContent = chord?.label || "";
+                button.title = (chord ? "Click to insert " + chord.label + ". " : "") +
+                    "Shift-click to save the selected beat’s chord, or touch a beat and this box together";
+                button.setAttribute("aria-label", "Slot " + (index + 1) + ". " + button.title);
+            });
+
+            const saveBeat = beat => {
+                if (!this.barsContainer.contains(beat)) return;
+                const label = this.chordAtBeat(beat);
+                if (label) save({ label });
+            };
+            touchSaves.set(button, saveBeat);
+            button.addEventListener("click", event => {
+                const beat = this.barsContainer.querySelector('.bar.selected .beat.selected-beat');
+                if (!beat) return;
+                if (event.shiftKey) return saveBeat(beat);
+                if (!saved) return;
+                const text = saved.label.replace("♭", "b");
+                if (beat.innerText === text) return;
+                beat.innerText = text;
+                this.barsContainer.focus?.();
+                this.scoreChanged();
+            });
+        });
+        bindChordTouches(touchSaves, ".beat");
+    }
+
     setupEventListeners() {
         this.barsContainer.addEventListener('copy', event => this.copySelection(event));
         this.barsContainer.addEventListener('paste', event => this.pasteSelection(event));
