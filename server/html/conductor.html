@@ -6,6 +6,7 @@
         <script src="./js/classes/orchestra.js" defer></script>
         <script src="./js/classes/performancemanager.js" defer></script>
         <script src="./js/classes/transport.js" defer></script>
+        <script src="./js/classes/synth.js" defer></script>
         <script src="./js/conductor.js" defer></script>
         <link rel="stylesheet" href="./css/conductor.css">
         <link rel="stylesheet" href="./css/transport.css">
@@ -62,6 +63,16 @@
         </div>
 
         <div class="column column2">
+            <details class="synthPanel" id="synthPanel">
+                <summary>
+                    <strong>MIDI Synth</strong>
+                    <span class="synthStatus" role="status">FluidSynth · Checking…</span>
+                </summary>
+                <div class="synthBody">
+                    <span class="synthMessage" role="status"></span>
+                    <button type="button" class="restartSynth" hidden disabled>Restart FluidSynth</button>
+                </div>
+            </details>
             <div class="instruments" id="orchestraDiv">
 
                 <div class="instrument copyMe collapsed">

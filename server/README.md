@@ -12,6 +12,22 @@ The Raspberry Pi Server does these things:
 - Runs a local MIDI synth, which can play notes sent from networked devices, or can process raw sensor values from devices that can't create their own MIDI notes. These notes can be played from the Rpi's audio out, a USB Midi Cable, or through a bluetooth speaker
 - Can send raw MIDI notes to hardware synths connected via USB->MIDI interfaces.
 
+## MIDI Synth controls
+
+Both conductor pages have a collapsible **MIDI Synth** panel above the instruments. Its header shows FluidSynth status even when collapsed. The server checks every five seconds while a client is connected. Running means a process or service is active. It does not verify audible output.
+
+**Restart FluidSynth** appears when the server finds an executable or a managed service. It starts a stopped synth or briefly interrupts a running one. The conductor reconnects MIDI and restores instrument programs. The web page remains available while the conductor waits for required MIDI ports.
+
+- On Raspberry Pi Linux the conductor checks the user and system `fluidsynth.service` units. The conductor account needs permission to restart the relevant unit without a password prompt.
+- On macOS the conductor checks the user's `homebrew.mxcl.fluidsynth` launchd job. Set `fluidLaunchLabel` for a different GUI job label. It also checks both standard Homebrew executable locations.
+- For a standalone installation, set `fluidPath` and `soundfont` in the machine configuration. The conductor replaces a single running FluidSynth process owned by its user, using the configured SoundFont and `fluidArgs`. It refuses to stop multiple instances. The standalone defaults use CoreAudio and CoreMIDI on Mac, PulseAudio and ALSA sequencer on Linux. The conductor adds `-i` and the SoundFont path. See the [FluidSynth command-line options](https://manpages.debian.org/bookworm/fluidsynth/fluidsynth.1.en.html) and [MIDI driver settings](https://www.fluidsynth.org/wiki/settings/midi/).
+
+At startup and on **Restart FluidSynth**, the conductor checks for a readable SF2 or SF3 file when FluidSynth is installed. It checks service arguments and environment files first, then Linux defaults such as `/etc/default/fluidsynth` (`SOUND_FONT`), user settings such as `~/.fluidsynth` (`load`), and system or package configuration such as `/etc/fluidsynth.conf` and `/opt/homebrew/etc/fluidsynth.conf`. See [FluidSynth’s configuration file lookup](https://github.com/FluidSynth/fluidsynth/blob/master/src/bindings/fluid_cmd.c).
+
+The discovered path supplies the preset list and standalone launches. If no usable path is found, the conductor uses `soundfont` from its own configuration. The lookup reads literal paths without executing shell expressions or modifying configuration files.
+
+The restart command is available to clients connected to the conductor WebSocket. Use a trusted network.
+
 ## Score looping
 
 The last measure is reserved for `tostart`. The editor keeps it after all editable measures, including empty ones. For example, a four-measure score ends with `5:1 tostart` in the file. Playback goes directly from measure 4 beat 4 to measure 1 beat 1.
@@ -219,7 +235,7 @@ scp the soundfont file from another machine, into the folder `soundfonts`
 Whatever soundfont file you want as your operating soundfont file, 
 copy it to the filename `FluidSynthDefaultSoundfont.sf2` 
 
-Whenever you change this, you'll need to restart the server (really just Fluidsynth.service then wecanmusic.service, but it's easier to just reboot the machine))
+After changing the SoundFont, click **Restart FluidSynth** to reload the synth and refresh the preset list.
 
 
 

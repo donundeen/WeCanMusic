@@ -99,11 +99,13 @@ $(function() {
 
     /***************** TRANSPORT SETUP *****************/
     const updateTransport = connectTransport(message);
+    const updateSynth = connectSynth(message);
     // Browser WebSockets have slightly different syntax than `ws`.
     // Instead of EventEmitter syntax `on('open')`, you assign a callback
     // to the `onopen` property.
     ws.onopen = function() {
         ws.wsready = true;
+        message("getFluidSynthStatus", 1);
         console.log("opened " + ws.readyState);
         message("getVoiceList",1);        
         message("getPerformanceList",1);
@@ -118,6 +120,7 @@ $(function() {
 
     ws.onclose = function(msg){
         ws.wsready = false;
+        updateSynth({ disconnected: true });
         editor.inert = true;
         performanceManager.setScoreBusy(true);
         performanceManager.setScoreStatus("Disconnected. Reload to reconnect.", true);
@@ -132,6 +135,7 @@ $(function() {
 
 
         updateTransport(msg);
+        if (msg.address === "fluidSynthStatus") updateSynth(msg.data);
         if(msg.address == "curBeat"){
             let bar = msg.data[1];
             let beat = msg.data[2];

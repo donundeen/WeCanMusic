@@ -2,6 +2,8 @@
 var config = {
     "db.active" : true,
     "playerState" : "play", // stop or play
+    "fluidPath" : "/opt/homebrew/bin/fluidsynth",
+    "fluidArgs" : ["-a", "coreaudio", "-m", "coremidi"], // standalone launch only
     "soundfont" : "./soundfonts/FluidSynthDefaultSoundfont.sf2",
     "commonSoundfont" : "./soundfonts/FluidSynthDefaultSoundfont.sf2", // the file that the soundfont file in use gets copied to. 
     "scoreName" : "simplescore.txt",

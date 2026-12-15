@@ -5,7 +5,6 @@ holds the configuration variables
 and shows how messages are routed from one to the other.
 */
 const fs = require('node:fs');
-const path = require('node:path');
   
 ////////////////////////
 // LOAD MAIN CONFIG FILE
@@ -117,7 +116,6 @@ const MidiOuts = require('./modules/midi.midiouts.module.js');
 let midiWaitForPortnames = config.midiWaitForPortnames;
 let useMidiOut = config.useMidiOut; // whether or not to send midi values through a hardware output, via easymidi
 midiHardwareEngine = new MidiOuts({db:db, active: useMidiOut, matches: "all", waitFor : midiWaitForPortnames});
-midiHardwareEngine.init();
 midiHardwareEngine.quantizeTime = config.quantizeTime;
 
 
@@ -149,7 +147,20 @@ socket.defaultWebpage = config.defaultWebpage;
 ////////////////////////////////////////
 // WEBSOCKET HANDLING MESSAGES FROM THE WEBPAGE
 // when the websocket gets a message, send it where it needs to go
+const FluidSynth = require("./modules/fluidsynth.module.js");
+const fluidSynth = new FluidSynth(config, {
+    publish: status => socket.sendMessage("fluidSynthStatus", status),
+    reconnect: () => midiHardwareEngine.reconnectFluidSynth()
+});
+const SoundfontLibrary = require("./modules/soundfont-library.module.js");
+const soundfonts = new SoundfontLibrary({
+    directory: config.soundfontDir, synth: fluidSynth, orchestra, socket
+});
+performance.soundfonts = soundfonts;
+midiHardwareEngine.onSynthConnected = () => orchestra.resendInstrumentsBankProgramChannel();
+
 websocketRouter = new WebsocketRouter({
+    fluidSynth,
     db: db,
     socket: socket,
     theory: theory,
@@ -230,7 +241,6 @@ score.setMessageCallback(function(msg){
 orchestra.synthDeviceVoices = config.synthDeviceVoices;
 orchestra.midiHardwareEngine = midiHardwareEngine;
 orchestra.persistence = persistence;
-orchestra.soundfontFile = path.resolve(__dirname, config.soundfont);
 orchestra.theoryEngine = theory;
 
 orchestra.performanceUpdateCallback = function(instrument, perfData){
@@ -387,47 +397,6 @@ theory.setMidiListCallback(function(msg){
 
 
 ///////////////////////////////////////////////////////////////
-// some randome functions that maybe aren't needed anymore
-/////////////////////////////////////////////////////////////////
-
-/// FLUIDSYNTH SETUP
-function setSoundfontFile(filename){
-    // copy this file to common_soundfont file
-
-    // restart FluidSynth
-    resetFluidSynth();
-}
-
-function resetFluidSynth(){
-    const { exec } = require("child_process");
-    
-    exec("systemctl --user restart fluidsynth.service", (error, stdout, stderr) => {
-        if (error) {
-            db.log(`error: ${error.message}`);
-            return;
-        }
-        if (stderr) {
-            db.log(`stderr: ${stderr}`);
-            return;
-        }
-        db.log(`stdout: ${stdout}`);
-    });
-    setTimeout(function(){
-        let midiFound = false;
-        const MidiOuts = require('./modules/midi.midiouts.module.js');
-        let useMidiOut = config.useMidiOut; // whether or not to send midi values through a hardware output, via easymidi
-        midiHardwareEngine = new MidiOuts({db:db, active: useMidiOut});
-        midiHardwareEngine.init();
-        
-        statusMelodies.midiHardwareEngine = midiHardwareEngine;
-        orchestra.midiHardwareEngine = midiHardwareEngine;
-        orchestra.resendInstrumentsBankProgramChannel();
-        statusMelodies.playReady();  
-    },5000);    
-}
-
-
-///////////////////////////////////////////////////////////////
 // STARTING THE CONDUCTOR
 /////////////////////////////////////////////////////////////////
 
@@ -441,14 +410,26 @@ config.initialTheoryMsgs.forEach(function(msg){
 });
 
 
-restoreSession({
+soundfonts.initialize().then(() => restoreSession({
     persistence,
     performance,
     defaultScore: config.scoreName,
     defaultBpm: config.conductor.bpm
-}).then(() => {
+})).then(() => {
+    db.log("Using SoundFont", orchestra.soundfontFile);
     socket.startWebAndSocketServer();
     setTimeout(requestInstruments, 2000);
+    setInterval(() => {
+        if (socket.sockets.length) fluidSynth.refresh();
+    }, 5000).unref();
+    midiHardwareEngine.init(startPlayback);
+}).catch(error => {
+    console.error("Failed to start conductor", error);
+    process.exitCode = 1;
+});
+
+function startPlayback() {
+    orchestra.resendInstrumentsBankProgramChannel();
     statusMelodies.playReady();
     if(config.playerState == "play"){
         transport.start();
@@ -457,10 +438,7 @@ restoreSession({
         // so that the theory engine has a starting point
         score.onBeat(1, 1, 1, transport);
     }
-}).catch(error => {
-    console.error("Failed to start conductor", error);
-    process.exitCode = 1;
-});
+}
 
 function requestInstruments() {
     // request that all listening instruments announce themselves:

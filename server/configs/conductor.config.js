@@ -23,7 +23,7 @@ var config = {
     "midiOutPortname" : "all", /// "all" to use all ports, or an array of regex matches to check against the portnames
     "midiWaitForPortnames" : ["FLUID"], // make SURE these ports are all present before starting the conductor
     "fluidPath" : '/usr/bin/fluidsynth', // OS-specific, overrider in [mac/rpi].conductor.config.js
-    "fluidArgs" : ["a", "pulseaudio","-R", 1, "-C", 1], // OS-specific, overrider in [mac/rpi].conductor.config.js
+    "fluidArgs" : null, // standalone defaults depend on platform, override with an array of CLI arguments
     "UDPSendPort" : 7004,
     "UDPSendIP" : "10.0.0.255",
     "UDPListenPort" : 7005,

@@ -43,56 +43,47 @@ class MidiOuts {
         this._pollMs = 500;
     }
 
-    _sleep(ms){
-        const { execSync } = require("child_process");
-        try {
-            execSync(`sleep ${ms / 1000}`, { stdio: "ignore" });
-        } catch (e) {
-            // ignore
-        }
-    }
-
     _hasWaitFor(){
         return Array.isArray(this.waitFor) && this.waitFor.length > 0 && this.waitFor !== "all";
     }
 
     _waitForMatches(){
         if (!this._hasWaitFor()) return [];
-        return this.waitFor.filter(regex => this.portNames.some(portname => new RegExp(regex).test(portname)));
+        return this.waitFor.filter(regex => this.portNames.some(portname => new RegExp(regex, "i").test(portname)));
     }
 
     _requiredPortsReady(){
         if (!this._hasWaitFor()) return true;
         if (this._waitForMatches().length !== this.waitFor.length) return false;
         return this.waitFor.every(regex =>
-            this.midiHardwareEngines.some(engine => new RegExp(regex).test(engine.name))
+            this.midiHardwareEngines.some(engine => new RegExp(regex, "i").test(engine.name))
         );
     }
 
-    // Blocks until specified waitFor ports have appeared and been added.
-    init(){
-        if (this._hasWaitFor()) {
-            this.db?.log?.("init waiting for MIDI ports", this.waitFor);
-            while (!this._requiredPortsReady()) {
-                this.scanAndAddMidiPorts();
-                if (this._requiredPortsReady()) break;
-                this.db?.log?.("waiting for portnames", this.waitFor, "have", this.portNames);
-                const waitMs = (this._alsaFailedAt && (Date.now() - this._alsaFailedAt) < this._alsaBackoffMs)
-                    ? this._alsaBackoffMs
-                    : this._pollMs;
-                this._sleep(waitMs);
+    // Keep serving the control panel while a required synth port is unavailable.
+    init(onReady){
+        const poll = () => {
+            this.scanAndAddMidiPorts();
+            if (!this.ready && this._requiredPortsReady()) {
+                this.ready = true;
+                this.send("reset");
+                onReady?.();
             }
-            this.db?.log?.("init found required MIDI ports", this.portNames);
-        } else {
-            this.scanAndAddMidiPorts();
-        }
-        this.send("reset");
-
-        setInterval(()=>{
-            this.scanAndAddMidiPorts();
-        }, 5000);
+            this.scanTimer = setTimeout(poll, this.ready ? 5000 : this._pollMs);
+        };
+        poll();
     }
 
+    reconnectFluidSynth(){
+        // A restarted synth may reuse its old port name but require a new handle.
+        this.midiHardwareEngines = this.midiHardwareEngines.filter(output => {
+            if (!/fluid/i.test(output.name)) return true;
+            try { output.close(); } catch (error) { this.db?.log?.(error.message); }
+            return false;
+        });
+        this._alsaFailedAt = 0;
+        this.scanAndAddMidiPorts();
+    }
 
     scanAndAddMidiPorts(){
         this.getMidiPortnames();
@@ -106,16 +97,15 @@ class MidiOuts {
         this.initMidiHardwareEngines();
     }
 
-    send(message){
-        for(let engine of this.midiHardwareEngines){
-            engine.send(message);
+    send(message, options){
+        for (const engine of this.midiHardwareEngines) {
+            try {
+                engine.send(message, options);
+            } catch (error) {
+                if (!/fluid/i.test(engine.name)) throw error;
+                this.db?.log?.("FluidSynth output unavailable", error.message);
+            }
         }
-    }
-
-    send (message, options){
-        for(let engine of this.midiHardwareEngines){
-            engine.send(message, options);
-        }        
     }
 
     getMidiPortnames(){
@@ -138,7 +128,7 @@ class MidiOuts {
             this.portNames.push(midiOutputs[i]);
         }
         if(this.waitFor && this.waitFor !== "all" && Array.isArray(this.waitFor) && this.waitFor.length > 0){
-            let result = this.waitFor.filter(regex => this.portNames.some(portname => new RegExp(regex).test(portname)));
+            let result = this.waitFor.filter(regex => this.portNames.some(portname => new RegExp(regex, "i").test(portname)));
             this.db?.log?.("result ", result, this.waitFor.length, result.length);
             if(result.length !== this.waitFor.length){
                 this.db?.log?.("waiting for portnames", this.waitFor, "result", result);
@@ -155,15 +145,18 @@ class MidiOuts {
     }
 
     initMidiHardwareEngines(){
+        let newSynth = false;
         for(let portname of this.portNames){
             if(this.midiHardwareEngines.filter(engine => engine.name == portname).length == 0){
                 try {
                     this.midiHardwareEngines.push(new this.easyMidi.Output(portname));
+                    if (/fluid/i.test(portname)) newSynth = true;
                 } catch (err) {
                     this.db?.log?.("MIDI output open failed", portname, err.message);
                 }
             }
         }
+        if (newSynth && this.ready) this.onSynthConnected?.();
     }
 
 

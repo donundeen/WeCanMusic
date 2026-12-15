@@ -399,7 +399,7 @@ class Orchestra{
     }
 
     resendInstrumentsBankProgramChannel(){
-        this.allUDPInstruments(function(instrument){
+        this.allInstruments(function(instrument){
             instrument.midiSetBankProgram();
         });
     }

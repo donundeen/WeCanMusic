@@ -185,6 +185,7 @@ for (const root of ["html", "html_new"]) {
             $: fn => typeof fn === "function" ? fn() : { hide() {} },
             setTimeout, clearTimeout,
             connectTransport: () => () => {},
+            connectSynth: () => () => {},
             Orchestra: class {},
             WebSocket: class {
                 constructor() { ws = this; }

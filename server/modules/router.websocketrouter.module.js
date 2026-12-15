@@ -22,6 +22,7 @@ module.exports = class WebsocketRouter {
     orchestra,
     transport,
     midiHardwareEngine,
+    fluidSynth,
     udpPort,
     osc,
     UDPSendIP,
@@ -35,6 +36,7 @@ module.exports = class WebsocketRouter {
     this.orchestra = orchestra;
     this.transport = transport;
     this.midiHardwareEngine = midiHardwareEngine;
+    this.fluidSynth = fluidSynth;
     this.udpPort = udpPort;
     this.osc = osc;
     this.UDPSendIP = UDPSendIP;
@@ -151,6 +153,14 @@ module.exports = class WebsocketRouter {
         });
       });
     }
+
+    this._routeFromWebsocket(msg, "getFluidSynthStatus", () => this.fluidSynth.refresh());
+    this._routeFromWebsocket(msg, "getSoundfonts", () => performance.soundfonts.publish());
+    this._routeFromWebsocket(msg, "setSoundfont", data => performance.selectSoundfont(data));
+    this._routeFromWebsocket(msg, "restartFluidSynth", () => {
+      if (!performance?.soundfonts) return this.fluidSynth.restart();
+      score.enqueue(() => performance.soundfonts.restart()).catch(error => performance.soundfonts.publish(error.message));
+    });
 
     // stop tells the transport to stop (stop and go to beginning)
     this._routeFromWebsocket(msg, "stop", function () {

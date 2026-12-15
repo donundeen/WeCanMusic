@@ -17,7 +17,7 @@ async function restoreSession({ persistence, performance, defaultScore, defaultB
         }
 
         if (loaded) {
-            performance.activate(saved.performanceName, loaded);
+            await performance.activate(saved.performanceName, loaded);
         }
         const wanted = typeof saved.scoreName === "string" && saved.scoreName;
         if (wanted && wanted !== score.scoreFilename && wanted !== performance.missingScore) {

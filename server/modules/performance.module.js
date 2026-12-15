@@ -37,6 +37,8 @@ class Performance {
         // Preserve devices that aren't connected when a different setting changes.
         return {
             ...this.saved,
+            ...(this.soundfonts && { soundfont: this.soundfonts.error && this.saved?.soundfont
+                ? this.saved.soundfont : this.soundfonts.selected }),
             score: this.missingScore ? this.saved.score : this.score.getPerformanceData(),
             transport: this.transport.getPerformanceData(),
             orchestra: { ...this.saved?.orchestra, ...this.orchestra.getPerformanceData() }
@@ -62,6 +64,15 @@ class Performance {
             await update();
             await this.autosave();
         }).catch(error => this.reportError(error));
+    }
+
+    selectSoundfont({ id, performanceName } = {}) {
+        return this.score.enqueue(async () => {
+            if (performanceName !== this.performanceFile) throw new Error("Performance changed. Select the SoundFont again.");
+            await this.soundfonts.select(id);
+            await this.autosave();
+            await this.soundfonts.publish();
+        }).catch(error => this.soundfonts.publish(error.message));
     }
 
     async prepare(name) {
@@ -91,7 +102,8 @@ class Performance {
         }
     }
 
-    activate(name, loaded) {
+    async activate(name, loaded) {
+        if (loaded && this.soundfonts) await this.soundfonts.restore(loaded.data.soundfont);
         this.performanceFile = name;
         this.saved = loaded?.data || null;
         this.missingScore = loaded?.missingScore || null;
@@ -111,7 +123,7 @@ class Performance {
         return this.score.enqueue(async () => {
             const current = this.performanceFile;
             if (action === "loadPerformance") {
-                this.activate(request, await this.prepare(request));
+                await this.activate(request, await this.prepare(request));
             } else if (action === "createPerformance" && !current) {
                 const data = this.snapshot();
                 await fs.writeFile(this.file(request.newName), JSON.stringify(data, null, 2), { flag: "wx" });
@@ -125,6 +137,7 @@ class Performance {
                 if (!(await fs.lstat(file)).isFile()) throw new Error("Invalid performance file.");
                 switch (action) {
                     case "duplicatePerformance":
+                        await this.autosave();
                         this.performanceFile = await documents.duplicate(this.performanceDir, current, await fs.readFile(file));
                         break;
                     case "renamePerformance":
@@ -136,7 +149,7 @@ class Performance {
                         const next = names[index + 1] || names[index - 1] || null;
                         const loaded = next ? await this.prepare(next) : null;
                         await fs.unlink(file);
-                        this.activate(next, loaded);
+                        await this.activate(next, loaded);
                         break;
                     }
                     default:
