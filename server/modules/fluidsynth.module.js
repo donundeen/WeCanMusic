@@ -55,6 +55,7 @@ class FluidSynth {
                 args: (info.match(/arguments = \{([\s\S]*?)\n\s*\}/)?.[1] || "")
                     .split("\n").map(line => line.trim()).filter(Boolean),
                 running: /^\s*state = running\s*$/m.test(info),
+                stop: () => this.command("/bin/launchctl", ["kill", "SIGTERM", target]),
                 restart: () => this.command("/bin/launchctl", ["kickstart", "-k", target], 15000)
             };
         }
@@ -68,6 +69,7 @@ class FluidSynth {
                 const service = {
                     scope,
                     running: /^ActiveState=active$/m.test(info),
+                    stop: () => this.command("systemctl", [scope, "--no-ask-password", "stop", unit], 15000),
                     restart: () => this.command("systemctl", [scope, "--no-ask-password", "restart", unit], 15000)
                 };
                 if (service.running) return service;
@@ -128,16 +130,35 @@ class FluidSynth {
         }
     }
 
-    async startStandalone(binary, pids, font) {
-        if (!binary) throw new Error("FluidSynth executable not found.");
-        if (pids.length > 1) throw new Error("Multiple FluidSynth processes found. Stop the extra instances first.");
-        if (!await accessible(font, fs.constants.R_OK)) throw new Error("Cannot read the configured SoundFont.");
-        const drivers = this.platform === "darwin"
-            ? ["-a", "coreaudio", "-m", "coremidi"]
-            : ["-a", "pulseaudio", "-m", "alsa_seq"];
-        const args = [...(this.config.fluidArgs || drivers).map(String), font];
-        if (this.platform !== "darwin") args.unshift("-i");
+    async stop() {
+        if (this.busy) return;
+        this.busy = true;
+        this.checking = null;
+        this.error = "";
+        this.publish({ installed: true, stopping: true });
+        try {
+            const { service, pids } = await this.inspect();
+            if (service?.running) {
+                await service.stop().catch(() => {
+                    throw new Error("Could not stop the FluidSynth service. Check service permissions.");
+                });
+                for (let i = 0; i < 15; i++) {
+                    await this.wait(200);
+                    if (!(await this.inspect()).running) return;
+                }
+                throw new Error("FluidSynth is still running. Check for automatic service restarts.");
+            }
+            await this.stopStandalone(pids);
+        } catch (error) {
+            this.error = error.message;
+        } finally {
+            this.busy = false;
+            await this.refresh();
+        }
+    }
 
+    async stopStandalone(pids) {
+        if (pids.length > 1) throw new Error("Multiple FluidSynth processes found. Stop the extra instances first.");
         // Only stop a single, exact-name instance owned by the conductor user.
         if (pids.length) {
             const current = await this.processes();
@@ -146,6 +167,18 @@ class FluidSynth {
             for (let i = 0; i < 25 && (await this.processes()).length; i++) await this.wait(200);
             if ((await this.processes()).length) throw new Error("FluidSynth did not stop. No second instance started.");
         }
+    }
+
+    async startStandalone(binary, pids, font) {
+        if (!binary) throw new Error("FluidSynth executable not found.");
+        if (!await accessible(font, fs.constants.R_OK)) throw new Error("Cannot read the configured SoundFont.");
+        const drivers = this.platform === "darwin"
+            ? ["-a", "coreaudio", "-m", "coremidi"]
+            : ["-a", "pulseaudio", "-m", "alsa_seq"];
+        const args = [...(this.config.fluidArgs || drivers).map(String), font];
+        if (this.platform !== "darwin") args.unshift("-i");
+
+        await this.stopStandalone(pids);
         await this.launch(binary, args);
     }
 

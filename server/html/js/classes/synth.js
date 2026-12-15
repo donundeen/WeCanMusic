@@ -2,6 +2,8 @@ function connectSynth(message, currentPerformance) {
     const panel = document.getElementById("synthPanel");
     const status = panel.querySelector(".synthStatus");
     const detail = panel.querySelector(".synthMessage");
+    const stop = panel.querySelector(".stopSynth");
+    let running = false;
     const button = panel.querySelector(".restartSynth");
 
     const select = panel.querySelector(".soundfontSelect");
@@ -42,7 +44,7 @@ function connectSynth(message, currentPerformance) {
         if (!select.value || select.disabled) return;
         changing = true;
         select.disabled = true;
-        button.disabled = true;
+        stop.disabled = button.disabled = true;
         note.textContent = "Loading SoundFont…";
         message("setSoundfont", { id: select.value, performanceName: currentPerformance() });
     };
@@ -58,26 +60,35 @@ function connectSynth(message, currentPerformance) {
         select.value = files.includes(selected) ? selected : "";
         select.disabled = busy || !available;
         button.disabled = busy || button.hidden;
+        stop.disabled = button.disabled || !running;
         note.textContent = error || (available ? "" : "Add .sf2 or .sf3 files to the soundfonts folder.");
     };
 
-    function render({ installed, running, restarting, error, disconnected }) {
-        const state = disconnected ? "Offline" : restarting ? "Restarting" :
+    function render({ installed, running: active, restarting, stopping, error, disconnected }) {
+        running = active;
+        const state = disconnected ? "Offline" : stopping ? "Stopping" : restarting ? "Restarting" :
             running ? "Running" : running == null ? "Unknown" :
             installed ? "Stopped" : "Not installed";
         panel.dataset.state = state.toLowerCase();
         status.textContent = "FluidSynth · " + state;
-        button.hidden = !installed;
-        busy = !!(restarting || disconnected);
+        stop.hidden = button.hidden = !installed;
+        busy = !!(restarting || stopping || disconnected);
         select.disabled = busy || changing || !available;
         button.disabled = !installed || busy || changing;
+        stop.disabled = button.disabled || !running;
+        stop.textContent = stopping ? "Stopping…" : "Stop FluidSynth";
         button.textContent = restarting ? "Restarting…" : "Restart FluidSynth";
         detail.textContent = error || (disconnected ? "Conductor disconnected." :
-            restarting ? "Waiting for FluidSynth…" :
+            restarting || stopping ? "Waiting for FluidSynth…" :
             !installed ? "FluidSynth not installed. SoundFont changes update the preset list only." :
             running ? "Restarting briefly interrupts synth audio." : "FluidSynth is stopped. Use Restart to start it.");
     }
 
+    stop.onclick = () => {
+        if (stop.disabled) return;
+        render({ installed: true, stopping: true });
+        message("stopFluidSynth", 1);
+    };
     button.onclick = () => {
         if (button.disabled) return;
         render({ installed: true, restarting: true });

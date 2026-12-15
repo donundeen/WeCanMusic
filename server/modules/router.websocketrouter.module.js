@@ -157,6 +157,10 @@ module.exports = class WebsocketRouter {
     this._routeFromWebsocket(msg, "getFluidSynthStatus", () => this.fluidSynth.refresh());
     this._routeFromWebsocket(msg, "getSoundfonts", () => performance.soundfonts.publish());
     this._routeFromWebsocket(msg, "setSoundfont", data => performance.selectSoundfont(data));
+    this._routeFromWebsocket(msg, "stopFluidSynth", () => {
+      if (!score?.enqueue) return this.fluidSynth.stop();
+      return score.enqueue(() => this.fluidSynth.stop());
+    });
     this._routeFromWebsocket(msg, "restartFluidSynth", () => {
       if (!performance?.soundfonts) return this.fluidSynth.restart();
       score.enqueue(() => performance.soundfonts.restart()).catch(error => performance.soundfonts.publish(error.message));

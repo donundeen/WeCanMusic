@@ -16,6 +16,8 @@ The Raspberry Pi Server does these things:
 
 Both conductor pages have a collapsible **MIDI Synth** panel above the instruments. Its header shows FluidSynth status even when collapsed. The server checks every five seconds while a client is connected. Running means a process or service is active. It does not verify audible output.
 
+**Stop FluidSynth** stops the running synth without changing the performance or its SoundFont. Use **Restart FluidSynth** to start it again. A service configured to restart automatically may come back on its own.
+
 **Restart FluidSynth** appears when the server finds an executable or a managed service. It starts a stopped synth or briefly interrupts a running one. The conductor reconnects MIDI and restores instrument programs. The web page remains available while the conductor waits for required MIDI ports.
 
 - On Raspberry Pi Linux the conductor checks the user and system `fluidsynth.service` units. The conductor account needs permission to restart the relevant unit without a password prompt.

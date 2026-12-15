@@ -122,12 +122,13 @@ test("WebSocket operations accept no client-selected paths, commands or process 
     const calls = [];
     const router = new Router({ fluidSynth: {
         refresh: (...args) => calls.push(["status", ...args]),
+        stop: (...args) => calls.push(["stop", ...args]),
         restart: (...args) => calls.push(["restart", ...args])
     } });
-    for (const address of ["getFluidSynthStatus", "restartFluidSynth"]) {
+    for (const address of ["getFluidSynthStatus", "restartFluidSynth", "stopFluidSynth"]) {
         router._onMessage({ address, data: { path: "ignored", pid: 100 } });
     }
-    assert.deepEqual(calls, [["status"], ["restart"]]);
+    assert.deepEqual(calls, [["status"], ["restart"], ["stop"]]);
 });
 
 test("waiting for a MIDI port is nonblocking and reconnect replaces only FluidSynth", t => {
@@ -187,6 +188,16 @@ for (const root of ["html", "html_new"]) {
         assert.ok(button.disabled);
         render({ installed: true, running: true });
         assert.match(elements[".synthStatus"].textContent, /Running/);
+        assert.equal(button.disabled, false);
+        const stop = elements[".stopSynth"];
+        assert.match(html, /class="stopSynth"[^>]*>Stop FluidSynth/);
+        assert.equal(stop.disabled, false);
+        stop.onclick();
+        stop.onclick();
+        assert.deepEqual(sent.slice(1), [["stopFluidSynth", 1]]);
+        assert.ok(button.disabled);
+        render({ installed: true, running: false });
+        assert.ok(stop.disabled);
         assert.equal(button.disabled, false);
         render({ disconnected: true });
         assert.ok(button.disabled);
@@ -294,3 +305,36 @@ test("standalone FluidSynth launches with the performance's bank", async () => {
     assert.equal(args.at(-1), font);
     assert.ok(events.includes("reconnected"));
 });
+
+test("Stop checks the standalone process and refuses ambiguous instances", async () => {
+    const { synth, events } = fixture("darwin");
+    let pids = [23, 24];
+    synth.processes = async () => pids;
+    await synth.stop();
+    assert.match(events.at(-1).error, /Multiple/);
+    pids = [23];
+    synth.terminate = pid => { assert.equal(pid, 23); pids = []; };
+    await synth.stop();
+    assert.deepEqual(events.at(-1), { installed: true, running: false, error: "" });
+    await synth.stop();
+    assert.equal(events.at(-1).running, false);
+});
+
+for (const platform of ["darwin", "linux"]) {
+    test(platform + " stops the active service and verifies its state", async () => {
+        const { synth, events } = fixture(platform);
+        let active = true;
+        synth.command = async (program, args) => {
+            if (program === "pgrep") return "";
+            if (args[0] === "print") return active ? "state = running" : "state = exited";
+            if (args[1] === "show") return "LoadState=loaded\nActiveState=" + (active ? "active" : "inactive");
+            assert.deepEqual(args, platform === "darwin"
+                ? ["kill", "SIGTERM", "gui/" + process.getuid() + "/homebrew.mxcl.fluidsynth"]
+                : ["--user", "--no-ask-password", "stop", "fluidsynth.service"]);
+            active = false;
+        };
+        await synth.stop();
+        assert.equal(events[0].stopping, true);
+        assert.deepEqual(events.at(-1), { installed: true, running: false, error: "" });
+    });
+}

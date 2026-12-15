@@ -255,13 +255,15 @@ div{
     padding: 12px;
 }
 .synthMessage { flex: 1 1 150px; }
+.synthPanel .stopSynth,
 .synthPanel .restartSynth {
     border: 1px solid var(--edge, #8997ac);
     border-radius: 7px;
     padding: 8px 12px;
     cursor: pointer;
 }
-.synthPanel .restartSynth:disabled { opacity: .65; cursor: wait; }
+.synthPanel .stopSynth:disabled,
+.synthPanel .restartSynth:disabled { opacity: .65; cursor: default; }
 
 .synthPanel .fontPicker {
     display: flex;
