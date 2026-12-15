@@ -23,7 +23,7 @@ async function fixture(t) {
 test("admin overrides follow machine, environment and typed launch arguments, and restore by removal", async t => {
     const admin = await fixture(t);
     const { defaults } = admin;
-    assert.equal(Object.keys(defaults).length, 19);
+    assert.equal(Object.keys(defaults).length, 21);
     assert.equal(defaults.UDPSendIP, "192.168.4.255");
     assert.equal(defaults.UDPListenPort, 6001);
     assert.equal(defaults.webserverPort, 8080);

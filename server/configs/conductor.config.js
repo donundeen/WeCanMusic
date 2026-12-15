@@ -1,6 +1,8 @@
 
 var config = {
     "db.active" : true,
+    "db.logToFile" : false,
+    "db.logFileName" : "conductor.log",
     "conductor" : {
         "bpm" : 120,
     },

@@ -345,3 +345,38 @@ for (const platform of ["darwin", "linux"]) {
         assert.deepEqual(events.at(-1), { installed: true, running: false, error: "" });
     });
 }
+
+test("startup restores the performance bank before optional FluidSynth launch", async () => {
+    const Library = require("../modules/soundfont-library.module");
+    for (const enabled of [false, true]) {
+        const { synth } = fixture("darwin");
+        synth.config.startFluidSynth = enabled;
+        const launches = [];
+        synth.processes = async () => launches.length ? [123] : [];
+        synth.launch = async (binary, args) => launches.push(args.at(-1));
+        const orchestra = {};
+        const library = new Library({ directory: path.dirname(font), synth, orchestra, socket: { sendMessage() {} } });
+        await library.startup(async () => {
+            await library.restore(path.basename(font));
+            assert.equal(launches.length, 0);
+        });
+        assert.equal(library.error, "");
+        assert.equal(orchestra.soundfontFile, font);
+        assert.deepEqual(launches, enabled ? [font] : []);
+        await synth.ensureStarted(font);
+        assert.equal(synth.error, "");
+        assert.deepEqual(launches, enabled ? [font] : []);
+    }
+});
+
+test("automatic startup starts a stopped Linux service only once", async () => {
+    const { synth } = fixture("linux");
+    synth.config.startFluidSynth = true;
+    let starts = 0;
+    synth.service = async () => ({ running: starts > 0, restart: async () => { starts++; } });
+    synth.resolveSoundfont = async () => font;
+    await synth.ensureStarted(font);
+    await synth.ensureStarted(font);
+    assert.equal(synth.error, "");
+    assert.equal(starts, 1);
+});

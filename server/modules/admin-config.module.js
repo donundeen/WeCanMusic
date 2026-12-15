@@ -5,8 +5,10 @@ const tls = require("node:tls");
 const { isDeepStrictEqual } = require("node:util");
 const documents = require("./documentfiles.module");
 
+const LogFiles = require("./log-files.module");
+
 const fields = [
-    "db.active",
+    "db.active", "db.logToFile", "db.logFileName",
     "UDPSendPort", "UDPSendIP", "UDPListenPort",
     "websocketPort", "webserverPort", "useHttps", "httpsWebsocketPort", "httpsWebserverPort",
     "quantizeTime", "performanceList", "defaultWebpage",
@@ -54,6 +56,7 @@ function ports(config) {
 class AdminConfig {
     constructor(root, defaults = loadDefaults(root)) {
         this.root = root;
+        this.logs = new LogFiles(root);
         this.file = path.join(root, "configs/admin.overrides.json");
         this.defaults = Object.fromEntries(fields.map(key => [key, defaults[key]]));
         this.lengths = defaults.noteLengths;
@@ -91,6 +94,7 @@ class AdminConfig {
             if (key.endsWith("Port") && (!Number.isInteger(value) || value < 1 || value > 65535)) {
                 throw Error(key + " must be between 1 and 65535.");
             }
+            if (key === "db.logFileName") LogFiles.validate(value);
             if (key === "UDPSendIP" && !net.isIPv4(value)) throw Error("Enter an IPv4 address.");
             if (key === "defaultWebpage") {
                 if (!/^[\w.-]+\.html$/i.test(value) || !fs.existsSync(documents.file(this.webRoot, value))) {

@@ -27,6 +27,18 @@
         <button id="save" form="settings" disabled>Save changes</button>
         <button id="restart" disabled>Restart conductor</button>
     </div>
+    <details id="logs" hidden>
+        <summary>Server logs</summary>
+        <button id="refreshLogs">Refresh files</button>
+        <p id="logStatus" role="status"></p>
+        <div id="logFiles"></div>
+        <div id="logViewer" hidden>
+            <h3 id="logName"></h3>
+            <button id="olderLogs">Load earlier entries</button>
+            <button id="latestLogs">Show latest</button>
+            <pre id="logText" tabindex="0"></pre>
+        </div>
+    </details>
     <form id="settings"></form>
     <template id="row">
         <div class="row">

@@ -69,6 +69,12 @@ function registerAdmin(app, settings, restart) {
                 req.body.revision !== settings.revision) {
                 return res.status(409).json({ error: "Server settings changed. Reload this page." });
             }
+            if (req.params.action === "logs") {
+                const { name, before, remove } = req.body.values || {};
+                if (remove === true) await settings.logs.remove(name);
+                else if (name !== undefined) return res.json(await settings.logs.read(name, before));
+                return res.json(await settings.logs.list());
+            }
             if (req.params.action === "save") {
                 await settings.save(req.body.values, req.body.revision, checkPorts);
                 return res.json(state());

@@ -31,7 +31,7 @@ class Debugging {
     }
 
     log(text) {
-        if (!this.active) { return; }
+        if (!this.active && !this.logs?.active) { return; }
         // if there is no filter, or the filter is in the text, log the message   
         // text is a string, or maybe an array of strings or ints and objects
         // or it might be a function , in which case it should fail the filter, 
@@ -58,13 +58,14 @@ class Debugging {
 
     // log w category or level information, so we can conditionally display certain log info and not other
     logl(level, text) {
-        if (!this.active) { return; }
+        if (!this.active && !this.logs?.active) { return; }
         var [level, ...rest] = arguments;
 
         if (this.show_levels.includes(level)) {
-            console.log(...rest);
+            if (this.active) console.log(...rest);
+            this.logs?.write(...rest);
         }
-        if (this.trace) {
+        if (this.active && this.trace) {
             console.trace();
         }
     }

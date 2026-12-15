@@ -8,7 +8,7 @@ let state;
 let token = "";
 let dirty = false;
 const groups = {
-    "Diagnostics": ["db.active"],
+    "Diagnostics": ["db.active", "db.logToFile", "db.logFileName"],
     "UDP network": ["UDPSendIP", "UDPSendPort", "UDPListenPort"],
     "Web server": ["defaultWebpage", "webserverPort", "websocketPort", "useHttps", "httpsWebserverPort", "httpsWebsocketPort"],
     "MIDI and playback": ["startFluidSynth", "useMidiOut", "midiOutPortname", "midiWaitForPortnames", "UDPSendMidiMakenote", "UDPSendMidiNote", "UDPSendNoteList", "quantizeTime", "performanceList"]
@@ -82,6 +82,7 @@ function changed() {
 
 function render(data) {
     state = data;
+    byId("logs").hidden = false;
     login.hidden = true;
     if (data.network !== undefined) {
         const { addresses = [], routers = [] } = data.network || {};
@@ -96,6 +97,8 @@ function render(data) {
     form.replaceChildren();
     const hints = {
         "db.active": "Enable debug logging in the server and browser consoles. Reload open pages after restarting.",
+        "db.logToFile": "Append server debug messages to a file even when console logging is off.",
+        "db.logFileName": "Filename inside logs/. Changing it keeps the previous file.",
         startFluidSynth: "Start FluidSynth when the conductor starts if it is installed and stopped.",
         midiOutPortname: 'Use all or a JSON array of case-insensitive patterns, e.g. ["FLUID", "USB"].',
         midiWaitForPortnames: 'Playback waits for every pattern to match an enabled output. Example ["FLUID"]. Use false to skip waiting.',
@@ -191,3 +194,69 @@ restart.onclick = async () => {
     } finally { form.inert = false; }
 };
 load();
+
+const viewer = byId("logViewer");
+const logText = byId("logText");
+const logStatus = byId("logStatus");
+let earlier = 0;
+let logRequest = 0;
+
+async function showLog(name, before) {
+    const id = ++logRequest;
+    logStatus.textContent = "Reading…";
+    try {
+        const page = await request("/logs", { name, before });
+        if (id !== logRequest) return;
+        logStatus.textContent = "";
+        byId("logName").textContent = name;
+        viewer.hidden = false;
+        earlier = page.before;
+        byId("olderLogs").hidden = !earlier;
+        const previousHeight = logText.scrollHeight;
+        const previousTop = logText.scrollTop;
+        if (before) logText.prepend(page.text);
+        else logText.textContent = page.text || "This file is empty.";
+        logText.scrollTop = before ? previousTop + logText.scrollHeight - previousHeight : logText.scrollHeight;
+    } catch (error) {
+        if (id === logRequest) logStatus.textContent = error.message;
+    }
+}
+
+async function listLogs(removeName) {
+    const id = ++logRequest;
+    logStatus.textContent = "Loading…";
+    try {
+        const data = await request("/logs", removeName ? { name: removeName, remove: true } : {});
+        if (id !== logRequest) return;
+        const list = byId("logFiles");
+        list.replaceChildren();
+        if (removeName === byId("logName").textContent || !data.files.includes(byId("logName").textContent)) {
+            viewer.hidden = true;
+            logText.replaceChildren();
+        }
+        logStatus.textContent = data.files.length ? "" : "No log files yet.";
+        for (const name of data.files) {
+            const row = document.createElement("div");
+            const open = document.createElement("button");
+            const remove = document.createElement("button");
+            const active = data.active === name;
+            open.textContent = name + (active ? " · active" : "");
+            open.onclick = () => showLog(name);
+            remove.textContent = "Delete";
+            remove.setAttribute("aria-label", "Delete " + name);
+            remove.onclick = () => {
+                if (confirm("Delete " + name + " permanently?" +
+                    (active ? " Logging will continue in a new file with the same name." : ""))) listLogs(name);
+            };
+            row.append(open, remove);
+            list.append(row);
+        }
+    } catch (error) {
+        if (id === logRequest) logStatus.textContent = error.message;
+    }
+}
+
+byId("logs").ontoggle = () => { if (byId("logs").open) listLogs(); };
+byId("refreshLogs").onclick = () => listLogs();
+byId("olderLogs").onclick = () => showLog(byId("logName").textContent, earlier);
+byId("latestLogs").onclick = () => showLog(byId("logName").textContent);

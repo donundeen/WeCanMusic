@@ -24,6 +24,10 @@ const Debugging = require('./modules/debugging.module.js');
 db = new Debugging();
 db.active = config["db.active"];
 db.trace = false;
+if (config["db.logToFile"]) {
+    settings.logs.start(config["db.logFileName"]);
+    db.logs = settings.logs;
+}
 //db.log("starting","now",[1,2,3]);
 //db.log(config);
 
