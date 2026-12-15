@@ -8,3 +8,5 @@ mac.conductor.config.js
 env.config.js
 
 out.txt
+configs/admin.overrides.json
+configs/admin.token

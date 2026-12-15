@@ -18,7 +18,12 @@ class Performance {
     async getPerformanceList(callback) {
         try {
             const names = await documents.list(this.performanceDir);
-            this.performanceList = names.map(filename => ({ filename, sayname: filename }));
+            // OSC selection uses configured order and spoken names. Keep all files available in the browser.
+            const configured = (this.configuredList || []).filter(entry => names.includes(entry.fileName));
+            this.performanceList = configured.length
+                ? configured.map(({ fileName, sayName }) => ({ filename: fileName, sayname: sayName }))
+                : names.map(filename => ({ filename, sayname: filename }));
+            if (this.currentPerformanceIndex >= this.performanceList.length) this.currentPerformanceIndex = 0;
             callback?.(names);
             return names;
         } catch (error) {

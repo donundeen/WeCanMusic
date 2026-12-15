@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Server admin · WeCanMusic</title>
+<link rel="stylesheet" href="css/admin.css">
+<script src="js/admin.js" defer></script>
+</head>
+<body>
+<main>
+    <a href="conductor.html">← Conductor</a>
+    <h1>Server admin</h1>
+    <form id="login" hidden>
+        <p>Remote access requires the token from <code>configs/admin.token</code> on the server, or the configured <code>WCM_ADMIN_TOKEN</code>. Use a trusted connection.</p>
+        <label>Admin token <input type="password" id="token" autocomplete="current-password" required></label>
+        <button>Connect</button>
+    </form>
+    <section id="network" hidden aria-label="Server network">
+        <div><small>Server IP addresses</small><code id="serverIPs"></code></div>
+        <div><small>Router IP · default gateway</small><code id="routerIPs"></code></div>
+        <details id="ipv6"><summary>IPv6 addresses</summary><code id="serverIPv6"></code></details>
+    </section>
+    <p>Save changes to <code>configs/admin.overrides.json</code>, then restart the conductor to apply them. Restore removes an override when you save. Defaults include machine settings and startup arguments.</p>
+    <div class="actions">
+        <span id="status" role="status">Connecting…</span>
+        <button id="save" form="settings" disabled>Save changes</button>
+        <button id="restart" disabled>Restart conductor</button>
+    </div>
+    <form id="settings"></form>
+    <template id="row">
+        <div class="row">
+            <div class="setting"><label></label><small></small></div>
+            <div class="field"></div>
+            <div class="default"><small>Default</small><code></code></div>
+            <button type="button">Restore</button>
+        </div>
+    </template>
+</main>
+</body>
+</html>

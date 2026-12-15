@@ -194,9 +194,10 @@ class FluidSynth {
         });
     }
 
-    async useSoundfont(file) {
+    async useSoundfont(file, { deferStart = false } = {}) {
         const installation = await this.inspect();
         if (!installation.binary && !installation.service) return;
+        if (deferStart && !installation.running) return;
         if (installation.service?.running) {
             await switchSoundfont(file, this.config.fluidShellPort);
             this.reconnect();
@@ -205,15 +206,25 @@ class FluidSynth {
         if (!await this.restart(file)) throw new Error(this.error || "FluidSynth is busy.");
     }
 
-    async restart(requestedFont) {
+    async ensureStarted(font) {
+        if (!this.config.startFluidSynth) return;
+        return this.restart(font, { onlyIfStopped: true });
+    }
+
+    async restart(requestedFont, { onlyIfStopped = false } = {}) {
         if (this.busy) return;
         this.busy = true;
         this.checking = null;
         this.error = "";
-        this.publish({ installed: true, restarting: true });
         let verified;
         try {
-            const { binary, service, pids } = await this.inspect();
+            const installation = await this.inspect();
+            const { binary, service, pids } = installation;
+            if (onlyIfStopped && (installation.running || (!binary && !service))) {
+                verified = installation;
+                return;
+            }
+            this.publish({ installed: true, restarting: true });
             const configured = await this.resolveSoundfont({ binary, service });
             const font = requestedFont || configured;
             if (service && !pids?.length) {

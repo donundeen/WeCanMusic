@@ -16,12 +16,12 @@ class Orchestra {
             data: data
         };  
 
-        console.log("sending message ", msg);
+        globalThis.wcmDebug?.("sending message ", msg);
         if(this.ws.wsready){
         //    var buf = new Buffer.from(JSON.stringify(msg));
             this.ws.send(JSON.stringify(msg));
         }else{
-            console.log("ws not ready");
+            globalThis.wcmDebug?.("ws not ready");
         }
     }
 
@@ -31,14 +31,14 @@ class Orchestra {
         /*
         options is an array of objects w/ properties name, type, and value        
         */
-        console.log("instrumentAnnounced");
-        console.log(options.data);
+        globalThis.wcmDebug?.("instrumentAnnounced");
+        globalThis.wcmDebug?.(options.data);
         let id = options.data.filter((item)=>item.name=="deviceName")[0].value;
         
         // if the instrument already has an interface, don't create a new one,
         // but DO update the form with the options, since they might have changed in the meantime
         if($( "#"+id ).length){
-            console.log("updating form");
+            globalThis.wcmDebug?.("updating form");
             let instr = $("#"+id);
             let midiVoice = options.data.filter((item)=>item.name=="midiVoice")[0].value;
             let midiBank = options.data.filter((item)=>item.name=="midiBank")[0].value;
@@ -55,7 +55,7 @@ class Orchestra {
             let midiVoiceIndex = this.voiceList.findIndex((v)=>{
                 return (midiBank == parseInt(v[0]) && midiProgram == parseInt(v[1]));
             });  
-            console.log("midiVoiceIndex", midiVoiceIndex, midiBank, midiProgram, this.voiceList);          
+            globalThis.wcmDebug?.("midiVoiceIndex", midiVoiceIndex, midiBank, midiProgram, this.voiceList);
             $( ".midiRange",instr ).slider( "option", "values", [ midiMin, midiMax ] );
             $( ".rangeDisplay",instr ).val(  midiMin + " - " + midiMax );
             // this isn't right' need to find selected_index
@@ -73,14 +73,14 @@ class Orchestra {
         for(let i =0; i< options.data.length; i++){
             optionsObject[options.data[i]["name"]] = options.data[i]["value"];
         }       
-        console.log("id is  " +id);
-        console.log(optionsObject);
-        console.log(options.data);
+        globalThis.wcmDebug?.("id is  " +id);
+        globalThis.wcmDebug?.(optionsObject);
+        globalThis.wcmDebug?.(options.data);
         this.createInstrumentForm(id, options.data, optionsObject);
     }
 
     createInstrumentForm(id, optionsArray, optionsObject){
-        console.log("copying");
+        globalThis.wcmDebug?.("copying");
         let self = this;
         let instr = $(".copyMe").clone(true,true).removeClass("copyMe").show().attr("id",id).appendTo(this.orchestraDivSelector);
         instr.addClass("collapsed");
@@ -100,13 +100,13 @@ class Orchestra {
             midiBank = parseInt(midiBank);
             midiProgram = parseInt(midiProgram);
             // figure out midi_voice index in voiceList
-            console.log("finding voice index", midiBank, midiProgram);
-            console.log(this.voiceList);
+            globalThis.wcmDebug?.("finding voice index", midiBank, midiProgram);
+            globalThis.wcmDebug?.(this.voiceList);
             midiVoiceIndex = this.voiceList.findIndex((v)=>{
                 return (midiBank == parseInt(v[0]) && midiProgram == parseInt(v[1]));
             });
         }catch(e){}
-        console.log("voice index is "+ midiVoiceIndex);
+        globalThis.wcmDebug?.("voice index is "+ midiVoiceIndex);
         midiVoiceIndex = (midiVoiceIndex >=0 ? midiVoiceIndex : 0);
         let midiChannel = optionsObject.midiChannel  ? optionsObject.midiChannel : 0;
         let midiNlen = optionsObject.midiNlen ?? 7;
@@ -154,7 +154,7 @@ class Orchestra {
             max: 8,
             value: midiNlen,
             slide: function( event, ui ) {
-                console.log("slide", ui.value);
+                globalThis.wcmDebug?.("slide", ui.value);
                 $(event.target).closest(".instrument").attr("id")                
                 $( ".noteLengthDisplay",instr ).val(  noteLengthNames[ui.value] );
             },            
@@ -178,7 +178,7 @@ class Orchestra {
             max: 254,
             value: midiVol,
             slide: function( event, ui ) {
-                console.log("slide", ui.value);
+                globalThis.wcmDebug?.("slide", ui.value);
                 $(event.target).closest(".instrument").attr("id")                
                 $( ".volumeDisplay",instr ).val( ui.value );
             },            
@@ -203,7 +203,7 @@ class Orchestra {
             max: 15,
             value: midiChannel,
             slide: function( event, ui ) {
-                console.log("slide", ui.value);
+                globalThis.wcmDebug?.("slide", ui.value);
                 $(event.target).closest(".instrument").attr("id")                
                 $( ".channelDisplay",instr ).val(  ui.value );
             },            
@@ -222,7 +222,7 @@ class Orchestra {
 
         $( ".channelDisplay",instr ).val(midiChannel );
         $( ".channelDisplay",instr ).keyup(function(event){
-            console.log(event.which);
+            globalThis.wcmDebug?.(event.which);
             if(event.which == 13) {
                 let val = parseInt($(event.target).val());
                 parseChannelVal(val, instr);
@@ -234,7 +234,7 @@ class Orchestra {
         });
 
         function parseChannelVal(val, instr){
-            console.log("channel value", val);
+            globalThis.wcmDebug?.("channel value", val);
             if(!isNaN(val)){
                 $( ".midiChannel",instr ).slider("value", val);
                 $( ".channelDisplay",instr ).val(val);
@@ -258,10 +258,10 @@ class Orchestra {
             value: midiVoiceIndex, //q0,//(midi_voice_index >=0 ? midi_voice_index : 0),// midi_voice,
             
             slide: function( event, ui ) {
-                console.log("sliding");
+                globalThis.wcmDebug?.("sliding");
                 
                 let instrid = $(event.target).closest(".instrument").attr("id");     
-                console.log(ui.value);
+                globalThis.wcmDebug?.(ui.value);
                 $('.voiceDisplay option',instr).prop("selected", false);
                 $('.voiceDisplay option',instr).eq(ui.value).prop('selected', 'selected');          
              //   $( ".voice_display",instr ).val(  ui.value );
@@ -295,7 +295,7 @@ class Orchestra {
 */
 
         $(".resetButton button", instr).click(function(event,ui){
-            console.log("reset clicked");
+            globalThis.wcmDebug?.("reset clicked");
             id = $(event.target).closest(".instrument").attr("id");
             let address = "instrVal";
             let instrType = $(instr).data("instrType"); // local or udp
@@ -306,12 +306,12 @@ class Orchestra {
             self.message(address, data);               
         });
 
-        console.log("setting select to " + midiVoice);
+        globalThis.wcmDebug?.("setting select to " + midiVoice);
         $( ".voiceDisplay",instr ).val( midiVoice );
 
         $( ".voiceDisplay",instr ).on("change",function(event){
-            console.log("voiceDisplay. change");
-            console.log($(event.target).val());
+            globalThis.wcmDebug?.("voiceDisplay. change");
+            globalThis.wcmDebug?.($(event.target).val());
             let selectedIndex = $(event.target).prop('selectedIndex');
             let voiceval = $(event.target).val();
             self.parseVoiceVal(voiceval, instr, selectedIndex);
@@ -322,7 +322,7 @@ class Orchestra {
 
 
     parseVoiceVal(val, instr, selectedIndex){
-        console.log("voice value ", val, "selectedIndex ", selectedIndex);
+        globalThis.wcmDebug?.("voice value ", val, "selectedIndex ", selectedIndex);
         $( ".midiVoice",instr ).slider("option", "value", selectedIndex);
         $( ".voiceDisplay",instr ).val(val);
         let instrType = $(instr).data("instrType");
@@ -343,8 +343,8 @@ class Orchestra {
 
 
     updateInstrumentData(id, dataObj){
-        console.log("updateInstrumentData");
-        console.log(dataObj);
+        globalThis.wcmDebug?.("updateInstrumentData");
+        globalThis.wcmDebug?.(dataObj);
         let instr = $("#"+id);
         if($(instr).length){
             if (dataObj.midiChannel) {    
@@ -362,10 +362,10 @@ class Orchestra {
 
             if (dataObj.midiVoice) {
                 instr.data("midiVoice", dataObj.midiVoice);
-                console.log(dataObj.midiVoice);
+                globalThis.wcmDebug?.(dataObj.midiVoice);
                 $('.voiceDisplay option[value="'+dataObj.midiVoice+'"]', instr).prop('selected', true);
                 let selectedIndex = $('.voiceDisplay', instr ).prop('selectedIndex');
-                console.log(selectedIndex);
+                globalThis.wcmDebug?.(selectedIndex);
                 $( ".midiVoice",instr ).slider("option", "value", selectedIndex);
             }
             if (dataObj.midiMin != null && dataObj.midiMax != null) {
@@ -412,7 +412,7 @@ class Orchestra {
         // also need to update the voice slider to link with the new select options...
         $(".instrument").not(".copyMe").each(function(index,instr){
             let midiVoice = $(this).data("midiVoice");
-            console.log("voice", midiVoice);
+            globalThis.wcmDebug?.("voice", midiVoice);
             let midiVoiceIndex = 0;
             let [midiBank, midiProgram] = [0,0];
             try{
@@ -421,17 +421,17 @@ class Orchestra {
                 midiVoiceIndex = self.voiceList.findIndex((v)=>{
                     return (midiBank == v[0] && midiProgram == v[1]);
                 });
-            }catch(e){console.log("error ", e);}
+            }catch(e){globalThis.wcmDebug?.("error ", e);}
             midiVoiceIndex = (midiVoiceIndex >=0 ? midiVoiceIndex : 0);
-            console.log(midiVoice, midiBank, midiProgram, midiVoiceIndex); 
+            globalThis.wcmDebug?.(midiVoice, midiBank, midiProgram, midiVoiceIndex);
             $( ".midiVoice",this ).slider({
                 max: (self.voiceList.length > 0 ? self.voiceList.length - 1 : 127),//voiceList.length - 1,
                 value: midiVoiceIndex,//(midi_voice_index >=0 ? midi_voice_index : 0),// midi_voice,
             });
             $('.voiceDisplay',this).val(midiVoice);
             $( ".voiceDisplay",this ).on("change",function(event){
-                console.log("voiceDisplay. change");
-                console.log($(event.target).val());
+                globalThis.wcmDebug?.("voiceDisplay. change");
+                globalThis.wcmDebug?.($(event.target).val());
                 let selectedIndex = $(event.target).prop('selectedIndex');
                 let voiceVal = $(event.target).val();
                 self.parseVoiceVal(voiceVal, instr, selectedIndex);

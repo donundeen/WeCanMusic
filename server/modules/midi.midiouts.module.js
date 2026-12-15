@@ -62,6 +62,11 @@ class MidiOuts {
 
     // Keep serving the control panel while a required synth port is unavailable.
     init(onReady){
+        if (this.active === false) {
+            this.ready = true;
+            onReady?.();
+            return;
+        }
         const poll = () => {
             this.scanAndAddMidiPorts();
             if (!this.ready && this._requiredPortsReady()) {
@@ -86,6 +91,7 @@ class MidiOuts {
     }
 
     scanAndAddMidiPorts(){
+        if (this.active === false) return;
         this.getMidiPortnames();
 
         this.db?.log?.(typeof this.matches);
@@ -140,7 +146,7 @@ class MidiOuts {
 
 
     filterPortnames(regexArray){
-        let result = this.portNames.filter(portname => regexArray.some(pattern => new RegExp(pattern).test(portname)));
+        let result = this.portNames.filter(portname => regexArray.some(pattern => new RegExp(pattern, "i").test(portname)));
         return result;
     }
 

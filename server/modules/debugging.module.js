@@ -7,6 +7,13 @@ class Debugging {
         this.filterout = false; // if you should filter out the message if it matches the filter
     }
 
+    // Expose only the logging switch to the browser. Leave warnings and errors alone.
+    browserScript() {
+        return this.active
+            ? "globalThis.wcmDebug = console.log.bind(console);"
+            : "globalThis.wcmDebug = undefined;";
+    }
+
     show(levels) {
         const merge = (a, b, predicate = (a, b) => a === b) => {
             const c = [...a]; // copy to avoid side effects

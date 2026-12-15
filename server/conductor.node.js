@@ -4,34 +4,18 @@ It connects the various modules,
 holds the configuration variables
 and shows how messages are routed from one to the other.
 */
-const fs = require('node:fs');
-  
-////////////////////////
-// LOAD MAIN CONFIG FILE
-const merge = require('deepmerge')
-let config = require("./configs/conductor.config.js");
-let envConfig = require("./configs/env.config.js");
-let env = envConfig.env;
-let machineConfig = require("./configs/"+env+".conductor.config.js");
-config.env = env;
-config = {...config, ...machineConfig, ...envConfig};
+if (process.env.WCM_CONDUCTOR_CHILD !== "1") {
+    require("./modules/conductor-supervisor.module.js")(__filename);
+    return;
+}
+process.once("disconnect", () => process.exit(0));
 
-
-// load config variables from the command line -- any arguments that match existing config variables will override the config file
-// format is --variable value
-process.argv.forEach(arg => {
-    if(arg.startsWith("--") && config[arg.slice(2)] !== undefined){
-        console.log("overriding config variable", arg.slice(2), "with", process.argv[process.argv.indexOf(arg) + 1]);
-        // treat "false" or true as boolean values
-        if(process.argv[process.argv.indexOf(arg) + 1] == "false"){
-            config[arg.slice(2)] = false;
-        }else if(process.argv[process.argv.indexOf(arg) + 1] == "true"){
-            config[arg.slice(2)] = true;
-        }else{
-            config[arg.slice(2)] = process.argv[process.argv.indexOf(arg) + 1];
-        }
-    }
-});
+const { AdminConfig, ports } = require("./modules/admin-config.module.js");
+const { registerAdmin } = require("./modules/admin-server.module.js");
+const settings = new AdminConfig(__dirname);
+const config = settings.config;
+// An empty quantization list means notes should play immediately.
+if (!config.quantizeTime?.length) config.quantizeTime = null;
 
 ////////////////////////////////
 // LOAD DEBUGGING FRAMEWORK
@@ -115,7 +99,7 @@ if(config["bluetooth.active"]){
 const MidiOuts = require('./modules/midi.midiouts.module.js');
 let midiWaitForPortnames = config.midiWaitForPortnames;
 let useMidiOut = config.useMidiOut; // whether or not to send midi values through a hardware output, via easymidi
-midiHardwareEngine = new MidiOuts({db:db, active: useMidiOut, matches: "all", waitFor : midiWaitForPortnames});
+midiHardwareEngine = new MidiOuts({db:db, active: useMidiOut, matches: config.midiOutPortname, waitFor: midiWaitForPortnames});
 midiHardwareEngine.quantizeTime = config.quantizeTime;
 
 
@@ -133,14 +117,14 @@ udpPort.open();
 
 ///////////////////////////////////////////////////////////////
 // SET UP THE SOCKET SERVER FOR THE WEB PAGE
-socket.useHTTPS = config.useHTTPS;
-if(config.useHTTPS){
-    socket.websocketPort  = config.httpsWebsocketPort;
-    socket.webserverPort  = config.httpsWebserverPort;
-}else{
-    socket.websocketPort  = config.websocketPort;
-    socket.webserverPort  = config.webserverPort;
-}
+socket.useHttps = config.useHttps;
+[socket.webserverPort, socket.websocketPort] = ports(config);
+socket.registerAdmin = app => registerAdmin(app, settings, async () => {
+    socket.setMessageReceivedCallback(null);
+    await score.pending;
+    try { midiHardwareEngine.allNotesOff(); }
+    finally { process.exit(75); }
+});
 socket.defaultWebpage = config.defaultWebpage;
 
 
@@ -203,6 +187,7 @@ statusMelodies.midiHardwareEngine = midiHardwareEngine;
 //  PERFORMANCE OBJECT SETUP
 ///////////////////////////////////////////////////////////////
 performance.performanceDir = config.performanceDir;
+performance.configuredList = config.performanceList;
 performance.score = score;
 performance.transport = transport;
 performance.orchestra = orchestra;
@@ -414,13 +399,14 @@ config.initialTheoryMsgs.forEach(function(msg){
 });
 
 
-soundfonts.initialize().then(() => restoreSession({
+soundfonts.startup(() => restoreSession({
     persistence,
     performance,
     defaultScore: config.scoreName,
     defaultBpm: config.conductor.bpm
 })).then(() => {
     db.log("Using SoundFont", orchestra.soundfontFile);
+    performance.getPerformanceList();
     socket.startWebAndSocketServer();
     setTimeout(requestInstruments, 2000);
     setInterval(() => {

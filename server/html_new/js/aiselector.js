@@ -34,20 +34,19 @@ let wsReady = false;
   // to the `onopen` property.
 ws.onopen = function() {
     wsReady = true;
-    console.log("opened " + ws.readyState);
+    globalThis.wcmDebug?.("opened " + ws.readyState);
     message("ready", "READY NOW");
 
 };
 
 ws.onerror = function(msg){
-    console.log("ws error");
-    console.log(msg);
+    console.error("WebSocket error", msg);
 }
 
 ws.onclose = function(msg){
     wsReady = false;
-    console.log("wsclose");
-    console.log(msg);
+    globalThis.wcmDebug?.("wsclose");
+    globalThis.wcmDebug?.(msg);
 }
 
 const updateTransport = connectTransport(message);
@@ -68,9 +67,9 @@ const majWheel = ['maj1', 'maj5', 'maj2', 'maj6', 'maj3', 'maj7', 'majb5', 'majb
 const minWheel = ['min6', 'min3', 'min7', 'minb5', 'minb2', 'minb6', 'minb3', 'minb7', 'min4','min1', 'min5', 'min2'];
 const dimWheel = ['dim7', 'dimb5', 'dimb2', 'dimb6', 'dimb3', 'dimb7', 'dim4','dim1', 'dim5', 'dim2', 'dim6', 'dim3'];
 
-console.log(currentMajWheel);
-console.log(currentMinWheel);
-console.log(currentDimWheel);
+globalThis.wcmDebug?.(currentMajWheel);
+globalThis.wcmDebug?.(currentMinWheel);
+globalThis.wcmDebug?.(currentDimWheel);
 
 
 let selectedElem = false;
@@ -110,7 +109,7 @@ function setDimRoot(root) {
 }
 
 function setRoot(root){
-    console.log("setRoot " + root);
+    globalThis.wcmDebug?.("setRoot " + root);
 }
 
 function markSelectedObj(obj){
@@ -204,7 +203,7 @@ function sendNoteLength(noteLength, noteFract){
     if(wsReady){
         message("notelength", noteLength + " " + noteFract);
     }else{
-        console.log("ws not ready");
+        globalThis.wcmDebug?.("ws not ready");
     }
 }
 
@@ -212,9 +211,9 @@ function sendNoteLength(noteLength, noteFract){
 
 
 function assignNotes(){
-    console.log("assigning Notes");
-    console.log(majWheel);
-    console.log(dimWheel);
+    globalThis.wcmDebug?.("assigning Notes");
+    globalThis.wcmDebug?.(majWheel);
+    globalThis.wcmDebug?.(dimWheel);
     for (let i = 0; i<12; i++){
         let majId = majWheel[i];
         let minId = minWheel[i];
@@ -245,36 +244,36 @@ function assignNotes(){
 //Layer_1
 
 var a = document.getElementById("Layer_1");
-console.log(a);
+globalThis.wcmDebug?.(a);
 // It's important to add an load event listener to the object,
 // as it will load the svg doc asynchronously
 let firstLoadDone = false;
 a.addEventListener("load",function(){
     if(!firstLoadDone){
         firstLoadDone = true;
-        console.log("loaded");
+        globalThis.wcmDebug?.("loaded");
 
         // get the inner DOM of alpha.svg
-        console.log(a);
+        globalThis.wcmDebug?.(a);
 
         svgDoc = a;//.contentDocument;
-        console.log(svgDoc);
+        globalThis.wcmDebug?.(svgDoc);
     
         doLoadStuff();
     }
 });
 
 if(document.querySelectorAll("#Layer_1").length){
-    console.log("is already loaded");
+    globalThis.wcmDebug?.("is already loaded");
     if(!firstLoadDone){
         firstLoadDone = true;
-        console.log("loaded");
+        globalThis.wcmDebug?.("loaded");
         a = document.getElementById("Layer_1");
         // get the inner DOM of alpha.svg
-        console.log(a);
+        globalThis.wcmDebug?.(a);
 
         svgDoc = a;//.contentDocument;
-        console.log(svgDoc);
+        globalThis.wcmDebug?.(svgDoc);
     
         doLoadStuff();
     }    
@@ -289,7 +288,7 @@ function doLoadStuff(){
 
 /*
 function noteLengthSelected(nlindex, obj){
-    console.log("note lenght selected " + nlindex);
+    globalThis.wcmDebug?.("note lenght selected " + nlindex);
     let curnotelength = notelengths[nlindex];
     let curnotefract = notefracts[nlindex];
     let curnotelengthname = lengthnames[nlindex];        
@@ -311,14 +310,14 @@ function markselectednotelength(obj){
     */
 
 function sendMoveCursor(direction, obj){
-    console.log("move cursor " + direction);
+    globalThis.wcmDebug?.("move cursor " + direction);
     if(wsReady){
         message("movecursor", direction);
     }else{
-        console.log("ws not ready");
+        globalThis.wcmDebug?.("ws not ready");
     } 
     (function(theobj){
-        console.log(theobj);
+        globalThis.wcmDebug?.(theobj);
 
         let prevFill = theobj.style.fill;
         let prevStroke = theobj.style.stroke;
@@ -335,9 +334,9 @@ function sendMoveCursor(direction, obj){
 
 
 function setupFormElements(){
-    console.log("setup form");
+    globalThis.wcmDebug?.("setup form");
     nlelem = document.getElementById("half");
-    console.log(nlelem);
+    globalThis.wcmDebug?.(nlelem);
 
 
     selectedNoteLengthObj = false;
@@ -355,13 +354,13 @@ function message(address, data){
     //    var buf = new Buffer.from(JSON.stringify(msg));
         ws.send(JSON.stringify(msg));
     }else{
-        console.log("ws not ready");
+        globalThis.wcmDebug?.("ws not ready");
     }
 }
 
 
 document.addEventListener("DOMContentLoaded", () => {
-    console.log("DOMCONTENTLOADED...");
+    globalThis.wcmDebug?.("DOMCONTENTLOADED...");
 });
 //setMajRoot("infile");
 

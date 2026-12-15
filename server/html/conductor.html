@@ -2,6 +2,7 @@
 <html>
     <head>
         <meta name="viewport" content="width=device-width, initial-scale=1">
+        <script src="./js/debug.js" defer></script>
         <script src="./js/jquery-3.7.1.min.js" defer></script>
         <script src="./js/chordslots.js" defer></script>
         <script src="./js/jquery-ui.js" defer></script>
@@ -45,6 +46,8 @@
                     <button type="button" class="prevChord"></button>
                 </div>
         </div>
+        <div class="serverControls">
+            <a class="adminLink" href="admin.html" target="_blank" rel="noopener">Server admin</a>
             <details class="synthPanel" id="synthPanel">
                 <summary>
                     <strong>MIDI Synth</strong>
@@ -65,6 +68,7 @@
                     <button type="button" class="stopSynth" hidden disabled>Stop FluidSynth</button>
                 </div>
             </details>
+        </div>
     </header>
     <main class="workspace">
         <div class="column column1" id="scorePane">

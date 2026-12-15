@@ -1,45 +1,20 @@
-let USE_HTTPS = false;
-let WEBSOCKET_PORT = 80;
-let WEBSOCKET_PROTOCOL = "ws://";
-if(USE_HTTPS){
-    WEBSOCKET_PORT = 443;
-    WEBSOCKET_PROTOCOL = "wss://";
-}
 let curscore = "simplescore.txt";
 let curperformance = "";
 let scoreText = "";
 
 $(function() {
 
-    console.log("starting", window.location.host);
+    globalThis.wcmDebug?.("starting", window.location.host);
 
-    // chnage this depending on location of webserver. Figure out a way to make this more dynamic...
-    let host =  window.location.host;
-    host = host.replace(/:[0-9]+/,""); // this doesn't work for a captive portal page, at least on macos
-    // remove port
-    console.log(host);
-
-
-    
-
-    // some note characters: 
-    // ♭ 𝅘𝅥𝅮𝅗𝅥°♭𝅘𝅥𝅗𝅥𝅗 𝄼 𝄽 
-
-    //  const ws = new WebSocket('ws://localhost:8080');
-    //const ws = new WebSocket('ws://192.168.4.34:8080');
-    //const ws = new WebSocket('ws://10.102.134.110:8080');
-
-    let websocketurl = WEBSOCKET_PROTOCOL+host+':'+WEBSOCKET_PORT;
-    console.log("trying to start websocket server ", websocketurl)
-    const ws = new WebSocket(websocketurl);
-
+    const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
+    const ws = new WebSocket(protocol + "//" + window.location.host);
     let wsready = false;  
     // Browser WebSockets have slightly different syntax than `ws`.
     // Instead of EventEmitter syntax `on('open')`, you assign a callback
     // to the `onopen` property.
     ws.onopen = function() {
         wsready = true;
-        console.log("opened " + ws.readyState);
+        globalThis.wcmDebug?.("opened " + ws.readyState);
         message("getvoicelist",1);        
         message("getperformancelist",1);
         message("getscorelist",1);
@@ -47,13 +22,12 @@ $(function() {
     };
 
     ws.onerror = function(msg){
-        console.log("ws error");
-        console.log(msg);
+        console.error("WebSocket error", msg);
     }
 
     ws.onclose = function(msg){
-        console.log("wsclose");
-        console.log(msg);
+        globalThis.wcmDebug?.("wsclose");
+        globalThis.wcmDebug?.(msg);
     }
 
     ws.onmessage = function(event) {
@@ -78,17 +52,17 @@ $(function() {
         let msg = {address : address,
             data: data};  
 
-        console.log("sending message ", msg);
+        globalThis.wcmDebug?.("sending message ", msg);
         if(wsready){
         //    var buf = new Buffer.from(JSON.stringify(msg));
             ws.send(JSON.stringify(msg));
         }else{
-            console.log("ws not ready");
+            globalThis.wcmDebug?.("ws not ready");
         }
     }
 
     function updateScore(data){
-        console.log("updating score", data);
+        globalThis.wcmDebug?.("updating score", data);
         scoreText = data.text;
         curscore = data.scorename;
         $(".scorenametext").text(curscore);

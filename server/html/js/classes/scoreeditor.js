@@ -124,7 +124,7 @@ class NewScore {
 
         document.addEventListener('keydown', (e) => {
             if(!this.focusInScore){
-                console.log("not in score");
+                globalThis.wcmDebug?.("not in score");
                 return;
             }
             if (e.key === 'Delete' || e.key === 'Backspace') {
@@ -249,7 +249,7 @@ class NewScore {
             if(!target.classList.contains('bar')){
                 target = target.parentNode;
             }
-            console.log(target);
+            globalThis.wcmDebug?.(target);
             if (target.classList.contains('bar')) {
                 const parent = target.parentNode;
                 const targetIndex = Array.from(parent.children).indexOf(target);
@@ -258,7 +258,7 @@ class NewScore {
                 // Insert dragged elements in the order they were selected
                 /*DO NOT CHANGE THIS CODE*/
                 selectedBars.forEach(draggedElement => {
-                    console.log(draggedElement);
+                    globalThis.wcmDebug?.(draggedElement);
                     parent.insertBefore(draggedElement, target);
                 });
                 /* END DO NOT CHANGE THIS CODE*/
@@ -328,7 +328,7 @@ class NewScore {
             beat.addEventListener('blur', (e) => {
                 if (beat.innerText !== originalText) {
                     // Trigger an event or perform an action if the text has changed
-                    console.log(`Text changed in beat: ${beat.innerText}`);
+                    globalThis.wcmDebug?.(`Text changed in beat: ${beat.innerText}`);
                     self.scoreChanged();
                     // You can also dispatch a custom event here if needed
                 }

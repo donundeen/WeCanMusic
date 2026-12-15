@@ -1,12 +1,4 @@
-// comments here
-const path = require('path');
-var connect = require('connect');
-var serveStatic = require('serve-static');
-const fs=require('fs')
-
-
-// figuring out IP address:
-const { networkInterfaces } = require('os');
+const path = require('node:path');
 const WebSocket = require('ws'); //https://www.npmjs.com/package/ws#sending-and-receiving-text-data
 
 class SocketServer {
@@ -52,32 +44,15 @@ class SocketServer {
 
     // Initialize the Express app
     const express = require('express');
-    const path = require('path');
     this.expressApp = express();
+    this.expressApp.get("/js/debug.js", (req, res) => {
+        res.set("Cache-Control", "no-store").type("js").send(this.db?.browserScript?.() || "");
+    });
     this.registerTransfers?.(this.expressApp);
 
-    let http = require('http');
-    if(this.useHttps){
-      http = require('https');
-    }
-
-
-    // Create the HTTP server instance
-//    const server = http.createServer((req, res) => {
-//      this.expressapp(req, res); // Handle requests with the Express app
-//    });
-
-    let options = {};
-    try{
-      options = {
-        key:fs.readFileSync(path.join(__dirname,'./../cert/key.pem')),
-        cert:fs.readFileSync(path.join(__dirname,'./../cert/cert.pem'))
-      };
-      this.db?.log?.("ssl certs found, using https");
-    }catch(e){
-      this.db?.log?.("no ssl certs found, using http");
-    }
-
+    this.registerAdmin?.(this.expressApp);
+    const http = this.useHttps ? require("https") : require("http");
+    const options = this.useHttps ? require("./admin-config.module").tlsOptions(path.join(__dirname, "..")) : {};
     const server = http.createServer(options, this.expressApp);
 
     // Start the HTTP server
@@ -103,8 +78,16 @@ class SocketServer {
         res.sendFile(path.join(staticPath, this.defaultWebpage));
     });
 
-    // Initialize the WebSocket server using the same HTTP server
+    // Browsers can always connect on the page origin. Also serve clients
+    // using the dedicated WebSocket port when the configuration separates them.
     this.socketServer = new WebSocket.Server({ server });
+    if (this.websocketPort !== this.webserverPort) {
+        const extra = http.createServer(options, (req, res) => res.writeHead(426).end());
+        extra.on("upgrade", (req, socket, head) => {
+            this.socketServer.handleUpgrade(req, socket, head, ws => this.socketServer.emit("connection", ws, req));
+        });
+        extra.listen(this.websocketPort);
+    }
 
     let self = this;
 

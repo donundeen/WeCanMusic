@@ -109,3 +109,5 @@ body {
 .synthPanel .fontPicker { flex-wrap: wrap; gap: 6px; }
 .synthPanel .soundfontSelect { flex: 1 1 125px; }
 .scoreStatus, .performanceStatus { overflow-wrap: anywhere; }
+.serverControls { min-width: 0; }
+.adminLink { display: block; width: fit-content; margin: 0 0 5px auto; font-size: 13px; }

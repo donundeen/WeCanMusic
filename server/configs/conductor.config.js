@@ -22,6 +22,7 @@ var config = {
     "UDPSendNoteList" : true,
     "midiOutPortname" : "all", /// "all" to use all ports, or an array of regex matches to check against the portnames
     "midiWaitForPortnames" : ["FLUID"], // make SURE these ports are all present before starting the conductor
+    "startFluidSynth" : true, // Start an installed, stopped synth when the conductor starts.
     "fluidPath" : '/usr/bin/fluidsynth', // OS-specific, overrider in [mac/rpi].conductor.config.js
     "fluidArgs" : null, // standalone defaults depend on platform, override with an array of CLI arguments
     "UDPSendPort" : 7004,

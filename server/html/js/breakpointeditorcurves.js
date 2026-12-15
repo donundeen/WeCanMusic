@@ -172,7 +172,6 @@ canvas.addEventListener('mouseup', () => {
 // Handle key presses
 document.addEventListener('keydown', (event) => {
     if (event.key === 'c') {
-        console.log("c");
         isCtrlPressed = true;
     }
 });

@@ -12,6 +12,20 @@ The Raspberry Pi Server does these things:
 - Runs a local MIDI synth, which can play notes sent from networked devices, or can process raw sensor values from devices that can't create their own MIDI notes. These notes can be played from the Rpi's audio out, a USB Midi Cable, or through a bluetooth speaker
 - Can send raw MIDI notes to hardware synths connected via USB->MIDI interfaces.
 
+## Server administration
+
+Start the server with `node conductor.node.js`. Open **Server admin** above MIDI Synth or visit `/admin.html`. The page is available in both conductor layouts. On the server itself, use `localhost` or `127.0.0.1` for direct access. For a remote browser, enter the token generated on the server in `configs/admin.token`. Setting the environment variable `WCM_ADMIN_TOKEN` replaces the generated token. Use HTTPS or an SSH tunnel on untrusted networks.
+
+The default beside each field includes the base configuration, the machine configuration, the environment configuration and launch arguments, in that order. **Save changes** writes only differences to `configs/admin.overrides.json`. Those overrides take precedence over all four sources. Click **Restore** beside an individual setting and save to return it to the underlying default.
+
+**Restart conductor** briefly interrupts playback and disconnects browser clients. A parent Node process waits for the conductor to exit before starting the replacement with the original arguments. Reload open music pages after restart. When changing the web port or protocol, follow the new address shown on the admin page. If the server becomes unreachable, move `configs/admin.overrides.json` aside and start the server again.
+
+- The web port also accepts WebSocket connections. A different WebSocket port adds a dedicated listener. HTTPS requires a matching key and certificate in `cert/key.pem` and `cert/cert.pem`.
+- `midiOutPortname` accepts `all` or a JSON array of case-insensitive regular expressions such as `["FLUID", "USB"]`. Playback waits for every pattern in `midiWaitForPortnames` to match an enabled output. Use `false` or `[]` to skip waiting. The admin page remains available while waiting.
+- `quantizeTime` accepts an array of note lengths. Use `[]` for immediate playback.
+- `performanceList` sets OSC selection order and spoken names for existing performance files. If none match, selection uses the full folder. The browser always lists all performances.
+- `UDPSendMidiNote` is stored for compatibility. The current sender uses `UDPSendMidiMakenote` for note events and `UDPSendNoteList` for harmony lists.
+
 ## Moving music between conductors
 
 Use **Download** beside a score, performance, or SoundFont to save the selected file. A performance stores references to its score and SoundFont. Download those files separately and upload them to the destination before loading the performance. Keep the filenames so the references still work.
@@ -27,6 +41,8 @@ Drawboxes loop on the server even when the score is stopped. The vertical line s
 The sensor uses the current harmony, MIDI range and movement of the line to generate notes. Try a rising and falling line to hear changes in pitch and velocity. The active performance saves the drawings, loop lengths and MIDI controls automatically. **Clear** erases a drawing. **Delete Instrument** deletes the instrument from the performance.
 
 ## MIDI Synth controls
+
+**Server admin → MIDI and playback → startFluidSynth** defaults to enabled. At startup the conductor restores the performance and starts a stopped FluidSynth with the selected SoundFont before initializing MIDI. Disable this setting for manual startup. It does not stop an existing synth or continuously relaunch one you stop. If `midiWaitForPortnames` requires FluidSynth, playback waits for it even with automatic startup disabled.
 
 Both conductor pages have a collapsible **MIDI Synth** panel above the instruments. Its header shows FluidSynth status even when collapsed. The server checks every five seconds while a client is connected. Running means a process or service is active. It does not verify audible output.
 

@@ -17,6 +17,19 @@ class SoundfontLibrary {
         return relative.startsWith("../") ? file : relative;
     }
 
+    async startup(restoreSession) {
+        await this.initialize();
+        // Resolve the performance bank before starting a stopped synth, even
+        // when automatic startup is disabled and the user will start it later.
+        this.restoringSession = true;
+        try {
+            await restoreSession();
+        } finally {
+            this.restoringSession = false;
+        }
+        await this.synth.ensureStarted(this.orchestra.soundfontFile);
+    }
+
     async initialize() {
         this.defaultFile = await this.synth.resolveSoundfont();
         const files = await this.files().catch(() => new Map());
@@ -73,7 +86,9 @@ class SoundfontLibrary {
         if (!file) throw new Error("SoundFont unavailable. Select a file from the soundfonts folder.");
         const voices = await readVoiceList(file).catch(() => null);
         if (!voices?.length) throw new Error("Cannot read any presets from this SoundFont.");
-        if (file !== this.orchestra.soundfontFile) await this.synth.useSoundfont(file);
+        if (file !== this.orchestra.soundfontFile) {
+            await this.synth.useSoundfont(file, { deferStart: this.restoringSession });
+        }
         this.override = file;
         this.selected = this.id(file);
         this.error = "";

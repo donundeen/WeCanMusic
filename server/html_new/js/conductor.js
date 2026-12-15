@@ -1,11 +1,3 @@
-
-let useHttps = false;
-let websocketPort = 80;
-let websocketProtocol = "ws://";
-if(useHttps){
-    websocketPort = 443;
-    websocketProtocol = "wss://";
-}
 let voiceList = [[1,79,"nodata"],[0,78,"nodata"]];
 
 let noteLengthNames = ["Double Whole", "Whole", "Half","Half Triplet","Quarter","Quarter Triplet","Eighth","Eighth Triplet","Sixteenth"];
@@ -13,24 +5,13 @@ let noteLengthNames = ["Double Whole", "Whole", "Half","Half Triplet","Quarter",
 
 $(function() {
 
-    console.log("starting");
+    globalThis.wcmDebug?.("starting");
 
     $(".copyMe").hide();
 
 
-    // chnage this depending on location of webserver. Figure out a way to make this more dynamic...
-    let host =  window.location.host;
-    host = host.replace(/:[0-9]+/,"");
-    // remove port
-    console.log(host);
-
-    //  const ws = new WebSocket('ws://localhost:8080');
-    //const ws = new WebSocket('ws://192.168.4.34:8080');
-    //const ws = new WebSocket('ws://10.102.134.110:8080');
-    let websocketUrl = websocketProtocol+host+':'+websocketPort;
-    console.log("trying to start websocket server ", websocketUrl);
-    let ws = new WebSocket(websocketUrl);
-
+    const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
+    let ws = new WebSocket(protocol + "//" + window.location.host);
     ws.wsready = false;  
 
 
@@ -118,7 +99,7 @@ $(function() {
         ws.wsready = true;
         message("getFluidSynthStatus", 1);
         message("getSoundfonts", 1);
-        console.log("opened " + ws.readyState);
+        globalThis.wcmDebug?.("opened " + ws.readyState);
         message("getVoiceList",1);        
         message("getPerformanceList",1);
         message("getScoreList",1);
@@ -126,8 +107,7 @@ $(function() {
     };
 
     ws.onerror = function(msg){
-        console.log("ws error");
-        console.log(msg);
+        console.error("WebSocket error", msg);
     }
 
     ws.onclose = function(msg){
@@ -136,8 +116,8 @@ $(function() {
         editor.inert = true;
         performanceManager.setScoreBusy(true);
         performanceManager.setScoreStatus("Disconnected. Reload to reconnect.", true);
-        console.log("wsclose");
-        console.log(msg);
+        globalThis.wcmDebug?.("wsclose");
+        globalThis.wcmDebug?.(msg);
     }
 
     ws.onmessage = function(event) {
@@ -219,7 +199,7 @@ $(function() {
         }
 
         if(msg.address =="addInstrument"){
-            console.log("adding instrument");
+            globalThis.wcmDebug?.("adding instrument");
             orchestra.instrumentAnnounced(msg);
         }
         //     // I don't think this is used. It doesn't make any sense..
@@ -227,11 +207,11 @@ $(function() {
             orchestra.updateInstrumentData(msg.data.deviceName, msg.data);
         }
         if(msg.address =="makeNote"){
-            console.log("got makeNote", msg);
+            globalThis.wcmDebug?.("got makeNote", msg);
             orchestra.updateInstrumentMakenote(msg.data.deviceName, msg.data);
         }
         if(msg.address == "voiceList"){
-            console.log("got voiceList");
+            globalThis.wcmDebug?.("got voiceList");
             orchestra.updateVoiceList(msg.data);
         }
         // add message about adding a new instrument here
@@ -242,12 +222,12 @@ $(function() {
         let msg = {address : address,
             data: data};  
 
-        console.log("sending message ", msg);
+        globalThis.wcmDebug?.("sending message ", msg);
         if(ws.wsready){
         //    var buf = new Buffer.from(JSON.stringify(msg));
             ws.send(JSON.stringify(msg));
         }else{
-            console.log("ws not ready");
+            globalThis.wcmDebug?.("ws not ready");
         }
     }
 
