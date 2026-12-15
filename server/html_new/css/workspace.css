@@ -102,3 +102,10 @@ body {
     text-overflow: clip;
     font-variant-numeric: tabular-nums;
 }
+
+.filePicker { display: flex; gap: 4px; }
+.filePicker select { flex: 1; }
+.filePicker button { font-size: 12px; }
+.synthPanel .fontPicker { flex-wrap: wrap; gap: 6px; }
+.synthPanel .soundfontSelect { flex: 1 1 125px; }
+.scoreStatus, .performanceStatus { overflow-wrap: anywhere; }

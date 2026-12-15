@@ -81,9 +81,9 @@ for (const root of ["html", "html_new"]) {
         const html = await read("conductor.html");
         assert.doesNotMatch(html, /Get Score|Send Score|scoreNameText|Get Performance|Send Performance|performanceNameText/);
         const buttons = ["Score", "Performance"].flatMap(type =>
-            ["duplicate", "rename", "delete", "timestamp", "create"].map(action => action + type));
+            ["duplicate", "rename", "delete", "timestamp", "create", "upload", "download"].map(action => action + type));
         const elements = {};
-        for (const name of [...buttons, "scoreSelect", "scoreStatus", "performanceSelect", "performanceStatus"]) {
+        for (const name of [...buttons, "scoreFile", "performanceFile", "scoreSelect", "scoreStatus", "performanceSelect", "performanceStatus"]) {
             assert.ok(html.includes('class="' + name + '"'));
             elements["." + name] = { classList: { contains: value => name === value } };
         }
@@ -222,6 +222,11 @@ for (const root of ["html", "html_new"]) {
         score.text = "1:1 D M";
         score.changeCallback();
         assert.equal(sent[2].data.scoreName, "B.txt");
+        let downloaded = false;
+        manager.afterScoreSave(() => { downloaded = true; });
+        assert.equal(downloaded, false);
+        receive(sent[2].data);
+        assert.equal(downloaded, true);
     });
 }
 

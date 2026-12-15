@@ -54,7 +54,7 @@ class SocketServer {
     const express = require('express');
     const path = require('path');
     this.expressApp = express();
-    if (this.uploadSoundfont) this.expressApp.put("/soundfonts", this.uploadSoundfont);
+    this.registerTransfers?.(this.expressApp);
 
     let http = require('http');
     if(this.useHttps){

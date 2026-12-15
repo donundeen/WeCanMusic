@@ -76,12 +76,10 @@ class Performance {
         }).catch(error => this.soundfonts.publish(error.message));
     }
 
-    async prepare(name) {
-        const file = this.file(name);
-        if (!(await fs.lstat(file)).isFile()) throw new Error("Invalid performance file.");
+    parsePerformance(source) {
         let data;
         try {
-            data = JSON.parse(await fs.readFile(file, "utf8"));
+            data = JSON.parse(source);
         } catch (error) {
             if (error instanceof SyntaxError) throw new Error("Invalid performance file.");
             throw error;
@@ -94,6 +92,13 @@ class Performance {
             throw new Error("Invalid performance settings.");
         }
         this.drawboxes?.validate(data.drawboxes ?? []);
+        return data;
+    }
+
+    async prepare(name) {
+        const file = this.file(name);
+        if (!(await fs.lstat(file)).isFile()) throw new Error("Invalid performance file.");
+        const data = this.parsePerformance(await fs.readFile(file, "utf8"));
         const scoreName = data.score.scoreFilename;
         try {
             const score = scoreName === null ? { text: "", bpm: null } : await this.score.read(scoreName);

@@ -42,6 +42,41 @@ class PerformanceManager {
             const newName = window.prompt("New " + kind + " filename", suggestion)?.trim();
             if (newName) send("create", { newName });
         };
+        const upload = controls.querySelector(".upload" + type);
+        const picker = controls.querySelector("." + kind + "File");
+        upload.onclick = () => picker.click();
+        picker.onchange = async () => {
+            const file = picker.files[0];
+            if (!file) return;
+            picker.value = "";
+            this[kind + "Uploading"] = true;
+            this.refresh(type);
+            this.setStatus(kind, "Uploading " + file.name + "…");
+            try {
+                const response = await fetch("/upload/" + kind + "?name=" + encodeURIComponent(file.name), {
+                    method: "PUT", body: file
+                });
+                const data = await response.json();
+                this.setStatus(kind, response.ok ? "Uploaded " + data.name + ". Select it to load it." : data.error, !response.ok);
+            } catch {
+                this.setStatus(kind, "Upload failed. Check the connection and try again.", true);
+            } finally {
+                this[kind + "Uploading"] = false;
+                this.refresh(type);
+            }
+        };
+        controls.querySelector(".download" + type).onclick = () => {
+            const filename = name();
+            if (!filename) return;
+            const download = () => {
+                const link = document.createElement("a");
+                link.href = "/download/" + kind + "?name=" + encodeURIComponent(filename);
+                link.download = filename;
+                link.click();
+            };
+            if (type === "Score") this.afterScoreSave(download);
+            else download();
+        };
         return select;
     }
 
@@ -72,6 +107,14 @@ class PerformanceManager {
         select.disabled = this.busy || this.performanceBusy || !names.size;
         const controls = this.performanceContainer.querySelector("." + kind + "Controls");
         for (const button of controls.querySelectorAll("button")) {
+            if (button.classList.contains("upload" + type)) {
+                button.disabled = this.busy || this.performanceBusy || !!this[kind + "Uploading"];
+                continue;
+            }
+            if (button.classList.contains("download" + type)) {
+                button.disabled = this.busy || this.performanceBusy || !current;
+                continue;
+            }
             const create = button.classList.contains("create" + type);
             button.hidden = create === Boolean(current);
             button.disabled = this.busy || this.performanceBusy || button.hidden;

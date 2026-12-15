@@ -64,6 +64,7 @@
                     <div class="fontPicker">SoundFont
                         <select class="soundfontSelect" aria-label="SoundFont" disabled></select>
                         <button type="button" class="uploadSoundfont" title="Upload a SoundFont">Upload</button>
+                        <button type="button" class="downloadSoundfont" title="Download selected SoundFont" disabled>Download</button>
                         <input type="file" class="soundfontFile" accept=".sf2,.sf3" hidden>
                     </div>
                     <small class="uploadStatus" role="status"></small>
@@ -82,7 +83,12 @@
             </div>
             <div class="performanceManager" id="performanceManager">
                 <div class="scoreControls" role="group" aria-label="Score files">
-                    <select class="scoreSelect" aria-label="Score" disabled></select>
+                    <div class="filePicker">
+                        <select class="scoreSelect" aria-label="Score" disabled></select>
+                        <button type="button" class="uploadScore" aria-label="Upload score" title="Upload score">Upload</button>
+                        <button type="button" class="downloadScore" aria-label="Download score" title="Download score" disabled>Download</button>
+                        <input type="file" class="scoreFile" hidden>
+                    </div>
                     <div class="fileActions">
                         <button type="button" class="duplicateScore" disabled>Duplicate</button>
                         <button type="button" class="renameScore" disabled>Rename</button>
@@ -93,7 +99,12 @@
                     <small class="scoreStatus" role="status"></small>
                 </div>
                 <div class="performanceControls" role="group" aria-label="Performance files">
-                    <select class="performanceSelect" aria-label="Performance" disabled></select>
+                    <div class="filePicker">
+                        <select class="performanceSelect" aria-label="Performance" disabled></select>
+                        <button type="button" class="uploadPerformance" aria-label="Upload performance" title="Upload performance">Upload</button>
+                        <button type="button" class="downloadPerformance" aria-label="Download performance" title="Download performance" disabled>Download</button>
+                        <input type="file" class="performanceFile" hidden>
+                    </div>
                     <div class="fileActions">
                         <button type="button" class="duplicatePerformance" disabled>Duplicate</button>
                         <button type="button" class="renamePerformance" disabled>Rename</button>

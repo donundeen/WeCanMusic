@@ -44,6 +44,8 @@ $(function() {
     let typingTimer;
     let lastSentText;
     let saveNumber = 0;
+    let saving = false;
+    let pendingDownload;
     function saveEdit() {
         clearTimeout(typingTimer);
         typingTimer = null;
@@ -53,6 +55,7 @@ $(function() {
         if (text === lastSentText) return;
         lastSentText = text;
         performanceManager.setScoreStatus("Saving…");
+        saving = true;
         message("saveScore", { scoreName, editorId, text, saveNumber: ++saveNumber });
     }
     score.changeCallback = saveEdit;
@@ -78,6 +81,12 @@ $(function() {
 
     /***************** PERFORMANCE MANAGER SETUP*****************/
     let performanceManager = new PerformanceManager("performanceManager");
+
+    performanceManager.afterScoreSave = download => {
+        if (typingTimer || lastSentText === undefined) saveEdit();
+        if (saving) pendingDownload = download;
+        else download();
+    };
 
     performanceManager.scoreAction = (action, data) => {
         if (typingTimer) saveEdit();
@@ -153,7 +162,10 @@ $(function() {
             const { scoreName, text } = msg.data;
             if (msg.data.editorId === editorId) {
                 if (msg.data.saveNumber === saveNumber && !performanceManager.busy && scoreName === performanceManager.currentScoreName) {
+                    saving = false;
                     performanceManager.setScoreStatus("Saved");
+                    pendingDownload?.();
+                    pendingDownload = null;
                 }
                 return;
             }
@@ -161,6 +173,8 @@ $(function() {
                 text === lastSentText) return;
             clearTimeout(typingTimer);
             typingTimer = null;
+            saving = false;
+            pendingDownload = null;
             lastSentText = text;
             performanceManager.updateCurrentScoreName(scoreName);
             editor.inert = !scoreName;
@@ -173,7 +187,11 @@ $(function() {
         }
         if (msg.address === "scoreError") {
             if (msg.data.editorId && msg.data.editorId !== editorId) return;
-            if (msg.data.action === "saveScore") lastSentText = undefined;
+            if (msg.data.action === "saveScore") {
+                saving = false;
+                pendingDownload = null;
+                lastSentText = undefined;
+            }
             performanceManager.updateCurrentScoreName(performanceManager.currentScoreName);
             editor.inert = !performanceManager.currentScoreName;
             performanceManager.setScoreStatus(msg.data.reason, true);
