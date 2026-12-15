@@ -98,7 +98,7 @@ $(function() {
 
 
     /***************** TRANSPORT SETUP *****************/
-    let transport = new Transport("#transportDiv");
+    let transport = new Transport("transportDiv");
     /****** PLAYER CONTROLS */
     transport.playClicked = function(){
         message("play", 1);

@@ -1,6 +1,8 @@
 class Transport {
     constructor(divID) {
         this.transportContainer = document.getElementById(divID);
+        this.measureValue = this.transportContainer.querySelector(".measureValue");
+        this.beatValue = this.transportContainer.querySelector(".beatValue");
         this.init();
         this.playClicked = null;
         this.stopClicked = null;
@@ -37,7 +39,8 @@ class Transport {
     }
 
     updateBeat(bar, beat){
-        $(".position", this.transportContainer).text(bar+":"+beat);
+        this.measureValue.textContent = String(bar).padStart(3, "0");
+        this.beatValue.textContent = String(beat).padStart(2, "0");
     }
 
 }

@@ -19,13 +19,24 @@
     <div class="container">
         <div class="column column1 item">
 
-            <div class="transport container buttonSet" id="transportDiv">
-                <div class="item button"><a href="aiselector.html">live</a></div>
-                <div class="item button stop">Stop</div>
-                <div class="item button play">Play</div>            
-                <div class="item button pause">Pause</div>
-                <div class="item button reset">RESET</div>
-                <div class="item position">0 : 0</div>
+            <div class="transport" id="transportDiv" role="group" aria-label="Playback controls">
+                <a href="aiselector.html" title="Open live chord selector">Live</a>
+                <button type="button" class="stop" aria-label="Stop" title="Stop">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>
+                </button>
+                <button type="button" class="play" aria-label="Play" title="Play">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.8Q6 2.2 7.5 3L21 11Q22.5 12 21 13L7.5 21Q6 21.8 6 20.2Z"/></svg>
+                </button>
+                <button type="button" class="pause" aria-label="Pause" title="Pause">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="5" height="16" rx="1"/><rect x="14" y="4" width="5" height="16" rx="1"/></svg>
+                </button>
+                <button type="button" class="reset" aria-label="Reset" title="Reset">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h3v16H4zm16 0L8 12l12 8z"/></svg>
+                </button>
+                <div class="position" role="timer" aria-label="Score position">
+                    <span>Measure<strong class="measureValue">000</strong></span>
+                    <span>Beat<strong class="beatValue">00</strong></span>
+                </div>
             </div>
             <div class="scoreEditor">
                 <div class="prevChords" role="group" aria-label="Saved chords">
