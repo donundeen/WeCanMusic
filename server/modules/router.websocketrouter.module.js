@@ -130,6 +130,9 @@ module.exports = class WebsocketRouter {
       performance.drawboxes.add();
       performance.drawboxes.publish();
     }));
+    this._routeFromWebsocket(msg, "setAllDrawboxesRunning", running => {
+      if (typeof running === "boolean") changePerformance(() => performance.drawboxes.setAllRunning(running));
+    });
     const applyBpm = bpm => {
       transport.updateBpm(bpm);
       orchestra.allInstrumentSetValue("bpm", bpm);

@@ -201,7 +201,6 @@ class Transport {
     }
 
     stop() {
-        this.onPlaybackChange?.("stop", this.bpm, performance.now());
         this.nextBeatAt = Infinity;
         this.stopQuantize();
         this.reset();
@@ -211,7 +210,6 @@ class Transport {
     }
 
     pause() {
-        this.onPlaybackChange?.("pause", this.bpm, performance.now());
         this.nextBeatAt = Infinity;
         this.stopQuantize();
         if (this.pauseCallback) {

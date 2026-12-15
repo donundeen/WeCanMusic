@@ -17,9 +17,9 @@ class Drawboxes {
         return Array.from(this.boxes.values(), box => box.getPerformanceData());
     }
 
-    publish() {
+    publish(now) {
         this.socket.sendMessage("drawboxes", this.snapshot());
-        this.schedule();
+        this.schedule(now);
     }
 
     add(data = {}) {
@@ -42,7 +42,7 @@ class Drawboxes {
         }
         box.midiSetBankProgram();
         box.midiSetVolume();
-        box.start();
+        if (data.running !== false) box.start();
         o.localInstruments[name] = box;
         this.boxes.set(name, box);
         return box;
@@ -61,11 +61,24 @@ class Drawboxes {
             !used.some(instrument => instrument.midiChannel === channel)) o.releaseChannel(channel);
     }
 
+    setAllRunning(running) {
+        const now = performance.now();
+        const position = this.position(now);
+        for (const box of this.boxes.values()) {
+            // Rewind even the active loops so Start All synchronizes mixed states.
+            box.setPlayback(false, position);
+            if (running) box.setPlayback(true, position);
+        }
+        this.publish(now);
+    }
+
     edit(id, key, value) {
         const box = this.boxes.get(id);
         if (!box) throw new Error("Drawbox no longer exists.");
         const channel = box.midiChannel;
-        if (key === "remove") {
+        if (key === "running" && DrawboxInstrument.valid(key, value)) {
+            box.setPlayback(value, this.position(performance.now()));
+        } else if (key === "remove") {
             box.stop();
             this.boxes.delete(id);
             delete this.orchestra.localInstruments[id];
@@ -87,6 +100,7 @@ class Drawboxes {
             const id = box?.deviceName;
             if (typeof id !== "string" || !/^drawbox[1-9]\d*$/.test(id) || names.has(id) ||
                 (this.orchestra.localInstruments[id] && !this.boxes.has(id)) || this.orchestra.udpInstruments[id] ||
+                (Object.hasOwn(box, "running") && typeof box.running !== "boolean") ||
                 !["points", "beats", "midiChannel", "midiVoice", "midiMin", "midiMax", "midiVol", "midiNlen"]
                     .every(key => DrawboxInstrument.valid(key, box[key]))) throw new Error("Invalid drawbox data.");
             names.add(id);
@@ -110,11 +124,9 @@ class Drawboxes {
     }
 
     transport(action, bpm, now = performance.now()) {
-        this.elapsed = action === "stop" ? 0 : this.position(now);
+        this.elapsed = this.position(now);
         this.bpm = bpm;
-        const playing = action === "start" || (action === "tempo" && this.anchor !== null);
-        this.anchor = playing ? now : null;
-        if (action === "stop") for (const box of this.boxes.values()) box.rewind();
+        if (action === "start" || this.anchor !== null) this.anchor = now;
         this.schedule(now);
     }
 
@@ -123,7 +135,9 @@ class Drawboxes {
         this.timer = null;
         if (!this.boxes.size) return;
         this.tick(now, true);
-        if (this.anchor !== null) this.timer = setInterval(() => this.tick(performance.now()), 5);
+        if (this.anchor !== null && [...this.boxes.values()].some(box => box.running)) {
+            this.timer = setInterval(() => this.tick(performance.now()), 5);
+        }
     }
 
     tick(now, force = false) {

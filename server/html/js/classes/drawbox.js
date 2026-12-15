@@ -26,14 +26,15 @@ class DrawboxView {
             <div class="drawTime">
                 <label>Measures <input type="number" min="0" max="1024" value="1"></label>
                 <label>Beats <input type="number" min="0" max="3" value="0"></label>
-                <output></output>
             </div>
             <div class="drawPlot">
                 <canvas width="1025" height="1025" aria-label="Draw sensor values from 0 to 1024"></canvas>
                 <div class="drawCursor"></div>
+                <output aria-live="off"></output>
             </div>
             <div class="drawActions">
-                <span>Draw to set values</span>
+                <button type="button">Start</button>
+                <button type="button">Stop</button>
                 <button type="button">Clear</button>
                 <button type="button">Delete Instrument</button>
             </div>`;
@@ -48,7 +49,11 @@ class DrawboxView {
                 && length >= 1 && length <= 4096) send("beats", length);
             else this.setTime(this.length);
         };
-        const [clear, remove] = panel.querySelectorAll("button");
+        const [start, stop, clear, remove] = panel.querySelectorAll("button");
+        this.start = start;
+        this.stop = stop;
+        start.onclick = () => send("running", true);
+        stop.onclick = () => send("running", false);
         clear.onclick = () => {
             this.points.fill(null);
             this.paint();
@@ -57,7 +62,6 @@ class DrawboxView {
         remove.onclick = () => send("remove", true);
         this.cursor = panel.querySelector(".drawCursor");
         this.output = panel.querySelector("output");
-        this.hint = panel.querySelector(".drawActions span");
         const canvas = panel.querySelector("canvas");
         this.canvas = canvas;
         const point = event => {
@@ -71,7 +75,7 @@ class DrawboxView {
             const next = point(event);
             drawStroke(this.points, this.previous || next, next);
             this.previous = next;
-            this.hint.textContent = "X " + next.x + " · Y " + next.y;
+            this.output.textContent = "X " + next.x + " · Y " + next.y;
             this.paint();
         };
         canvas.onpointerdown = event => {
@@ -100,9 +104,10 @@ class DrawboxView {
     }
 
     update(data) {
+        this.start.disabled = data.running !== false;
+        this.stop.disabled = !this.start.disabled;
         if (this.pointer != null) return;
         this.points = data.points;
-        this.hint.textContent = "Draw to set values";
         this.setTime(data.beats);
         this.paint();
     }
@@ -119,18 +124,24 @@ class DrawboxView {
 
     seek(x) {
         this.cursor.style.left = (100 * x / 1024) + "%";
-        this.output.textContent = x + " · " + (this.points[x] ?? "–");
+        if (this.pointer == null) this.output.textContent = "X " + x + " · Y " + (this.points[x] ?? "–");
     }
 }
 
 function connectDrawboxes(orchestra) {
     const views = new Map();
+    const startAll = document.getElementById("startAllDrawboxes");
+    const stopAll = document.getElementById("stopAllDrawboxes");
+    startAll.onclick = () => orchestra.message("setAllDrawboxesRunning", true);
+    stopAll.onclick = () => orchestra.message("setAllDrawboxesRunning", false);
     document.getElementById("addDrawbox").onclick = () => orchestra.message("addDrawbox", 1);
     return (address, data) => {
         if (address === "drawboxCursors") {
             for (const [id, x] of Object.entries(data)) views.get(id)?.seek(x);
         }
         if (address !== "drawboxes") return;
+        startAll.disabled = !data.length;
+        stopAll.disabled = !data.some(box => box.running !== false);
         for (const [id, view] of views) {
             if (data.some(box => box.deviceName === id)) continue;
             $(view.card).remove();

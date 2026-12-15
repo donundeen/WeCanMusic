@@ -10,11 +10,13 @@ class DrawboxInstrument extends LocalInstrument {
         this.midiChannel = options.midiChannel;
         this.points = Array(columns).fill(null);
         this.beats = 4;
+        this.startBeat = 0;
         this.lastColumn = null;
         this.configProps.push({ name: "midiChannel", type: "i" });
     }
 
     static valid(key, value) {
+        if (key === "running") return typeof value === "boolean";
         if (key === "points") return Array.isArray(value) && value.length === columns &&
             value.every(y => y === null || (Number.isInteger(y) && y >= 0 && y <= 1024));
         if (key === "beats") return Number.isInteger(value) && value >= 1 && value <= 4096;
@@ -42,18 +44,26 @@ class DrawboxInstrument extends LocalInstrument {
     }
 
     getPerformanceData() {
-        return { ...super.getPerformanceData(), beats: this.beats, points: this.points };
+        return { ...super.getPerformanceData(), running: this.running, beats: this.beats, points: this.points };
     }
 
-    rewind() {
+    setPlayback(running, position) {
+        if (this.running === running) return;
         this.lastColumn = null;
-        this.resetInstrument();
-        this._previousPitch = null;
+        if (running) {
+            this.startBeat = position;
+            this.start();
+        } else {
+            this.stop();
+            this.resetInstrument();
+            this._previousPitch = null;
+        }
     }
 
     read(position) {
+        if (!this.running) return;
         // Process every crossed column, even when a timer tick spans several pixels.
-        const end = Math.floor(position * columns / this.beats);
+        const end = Math.floor((position - this.startBeat) * columns / this.beats);
         const start = this.lastColumn === null ? end : Math.max(this.lastColumn + 1, end - columns + 1);
         for (let i = start; i <= end; i++) {
             const y = this.points[i % columns];

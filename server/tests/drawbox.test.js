@@ -21,7 +21,10 @@ function setup(t) {
     const boxes = new Drawboxes(orchestra, socket);
     transport.onPlaybackChange = (...args) => boxes.transport(...args);
     transport.updateBpm(120);
-    t.after(() => transport.stop());
+    t.after(() => {
+        transport.stop();
+        clearInterval(boxes.timer);
+    });
     return { transport, orchestra, boxes, socket, messages };
 }
 
@@ -58,17 +61,22 @@ test("the server samples both endpoints, skips gaps and preserves phase across t
     boxes.tick(now);
     assert.equal(messages.drawboxCursors.drawbox1, 512);
     transport.pause();
-    assert.equal(boxes.timer, null);
-    now += 3000;
+    assert.ok(boxes.timer);
+    now += 1000;
+    boxes.tick(now);
+    assert.equal(messages.drawboxCursors.drawbox1, 768);
     transport.start();
-    now += 1999;
+    now += 999;
     boxes.tick(now);
     assert.equal(messages.drawboxCursors.drawbox1, 1024);
     boxes.tick(++now, true);
     assert.deepEqual(values, [0, 700, 432, 1024, 0]);
     transport.stop();
     assert.equal(messages.drawboxCursors.drawbox1, 0);
-    assert.equal(box.sensorValue, false);
+    assert.equal(box.sensorValue, 0);
+    boxes.tick(now + 1000);
+    assert.equal(messages.drawboxCursors.drawbox1, 256);
+    assert.equal(box.sensorValue, 700);
 });
 
 test("a rising line plays the current harmony through the local MIDI path", t => {
@@ -113,9 +121,11 @@ test("WebSocket edits save drawings and MIDI settings per performance and releas
     edit("midiChannel", 5);
     edit("midiVoice", "1:42");
     edit("midiVol", 0);
+    edit("running", false);
     await score.pending;
     const saved = JSON.parse(await fs.readFile(perf.file("A.json"), "utf8"));
     assert.equal(saved.drawboxes.length, 2);
+    assert.deepEqual(saved.drawboxes.map(box => box.running), [false, true]);
     assert.deepEqual(saved.drawboxes[0].points, points);
     assert.equal(saved.drawboxes[0].beats, 9);
     assert.equal(saved.drawboxes[0].midiVoice, "1:42");
@@ -135,4 +145,101 @@ test("WebSocket edits save drawings and MIDI settings per performance and releas
     await perf.run("loadPerformance", "Legacy.json");
     assert.equal(boxes.boxes.size, 0);
     assert.equal(new Set(orchestra.channelPool).size, 11);
+});
+
+test("Stop preserves drawbox phase and live chord changes while the score is stopped", t => {
+    let now = 0;
+    t.mock.method(clock, "now", () => now);
+    const { boxes, transport, orchestra, socket, messages } = setup(t);
+    const theory = orchestra.theoryEngine = new Theory({});
+    theory.setMidiListCallback(() => {});
+    const notes = [];
+    const midiHardwareEngine = orchestra.midiHardwareEngine = {
+        send() {}, makeNote(channel, pitch) { notes.push(pitch); }
+    };
+    const router = new Router({ transport, theory, midiHardwareEngine, orchestra, socket });
+    const send = (address, data = 1) => router._onMessage({ address, data });
+    const box = boxes.add();
+    box.points = box.points.map((_, x) => x);
+    send("chord", "C M");
+    send("play");
+    now = 500;
+    boxes.tick(now);
+    assert.ok(notes.length);
+    notes.length = 0;
+    send("stop");
+    assert.equal(transport.interval, false);
+    assert.equal(midiHardwareEngine.quantizeActive, false);
+    assert.equal(messages.drawboxCursors.drawbox1, 256);
+    send("chord", "D M");
+    send("setBpm", { bpm: 60 });
+    now += 1000;
+    boxes.tick(now);
+    assert.equal(messages.drawboxCursors.drawbox1, 512);
+    assert.ok(notes.length && notes.every(pitch => [2, 6, 9].includes(pitch % 12)));
+    send("pause");
+    assert.ok(boxes.timer);
+    now += 1000;
+    send("stop");
+    boxes.tick(now);
+    assert.ok(boxes.timer);
+    assert.equal(messages.drawboxCursors.drawbox1, 768);
+});
+
+test("each drawbox can stop and restart from zero without disturbing the others", t => {
+    let now = 0;
+    t.mock.method(clock, "now", () => now);
+    const { boxes, transport, messages } = setup(t);
+    const first = boxes.add();
+    const second = boxes.add();
+    const readings = [];
+    first.noteTrigger = () => readings.push(first.sensorValue);
+    first.points[0] = 25;
+    first.points[700] = 800;
+    transport.start();
+    now = 500;
+    boxes.tick(now);
+    boxes.edit(first.deviceName, "running", false);
+    transport.pause();
+    now = 1500;
+    transport.start();
+    assert.deepEqual(messages.drawboxCursors, { drawbox1: 0, drawbox2: 768 });
+    assert.deepEqual(readings, [25]);
+    boxes.edit(first.deviceName, "running", true);
+    assert.deepEqual(readings, [25, 25]);
+    now += 500;
+    boxes.tick(now);
+    assert.deepEqual(messages.drawboxCursors, { drawbox1: 256, drawbox2: 0 });
+    boxes.edit(first.deviceName, "running", false);
+    boxes.edit(second.deviceName, "running", false);
+    assert.equal(boxes.timer, null);
+});
+
+test("Start All realigns mixed playback states and Stop All rewinds in one performance change", t => {
+    let now = 0;
+    t.mock.method(clock, "now", () => now);
+    const { boxes, transport, messages } = setup(t);
+    const first = boxes.add();
+    const second = boxes.add();
+    transport.start();
+    now = 500;
+    boxes.edit(second.deviceName, "running", false);
+    assert.deepEqual(messages.drawboxCursors, { drawbox1: 256, drawbox2: 0 });
+    const saved = [];
+    const router = new Router({ performance: { drawboxes: boxes, change(update) {
+        update();
+        saved.push(boxes.snapshot().map(box => box.running));
+    } } });
+    const send = data => router._onMessage({ address: "setAllDrawboxesRunning", data });
+    send(true);
+    assert.equal(first.startBeat, second.startBeat);
+    assert.deepEqual(messages.drawboxCursors, { drawbox1: 0, drawbox2: 0 });
+    now += 1000;
+    boxes.tick(now);
+    assert.deepEqual(messages.drawboxCursors, { drawbox1: 512, drawbox2: 512 });
+    send(false);
+    assert.equal(boxes.timer, null);
+    assert.deepEqual(messages.drawboxCursors, { drawbox1: 0, drawbox2: 0 });
+    assert.deepEqual(saved, [[true, true], [false, false]]);
+    assert.ok(transport.interval);
 });

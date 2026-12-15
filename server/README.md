@@ -16,7 +16,7 @@ The Raspberry Pi Server does these things:
 
 Click **+ Add Drawbox Instrument** in the conductor. Draw with a mouse, stylus, or finger. Each column from 0 through 1024 holds one value, from 0 at the bottom to 1024 at the top. Dragging fills the columns in between. Drawing over an existing column replaces its value. Empty columns send no readings.
 
-Press **Play** to loop the drawing on the server. The vertical line shows the current column. A loop defaults to one four-beat measure. Set **Measures** and **Beats** to change its length. For example, one measure plus two beats takes three seconds at 120 BPM. **Pause** holds the position and **Stop** rewinds it. Tempo changes preserve progress.
+Drawboxes loop on the server even when the score is stopped. The vertical line shows the current column. A loop defaults to one four-beat measure. Set **Measures** and **Beats** to change its length. For example, one measure plus two beats takes three seconds at 120 BPM. **Start All** starts every drawbox together from X = 0, including ones already playing. **Stop All** stops and rewinds them together. Each drawbox has its own **Start** and **Stop** buttons. Stop rewinds that drawing to X = 0. Its playback setting is saved with the performance. The score transport can play, pause or stop independently while you change chords live in AIselector. Tempo changes preserve progress.
 
 The sensor uses the current harmony, MIDI range and movement of the line to generate notes. Try a rising and falling line to hear changes in pitch and velocity. The active performance saves the drawings, loop lengths and MIDI controls automatically. **Clear** erases a drawing. **Delete Instrument** deletes the instrument from the performance.
 

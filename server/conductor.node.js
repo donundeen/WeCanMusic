@@ -441,6 +441,7 @@ function startPlayback() {
         // even if the player state is not play, we want to read the very first score line
         // so that the theory engine has a starting point
         score.onBeat(1, 1, 1, transport);
+        performance.drawboxes.transport("start", transport.bpm);
     }
 }
 

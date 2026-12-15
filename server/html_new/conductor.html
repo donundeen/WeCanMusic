@@ -101,7 +101,11 @@
                     <button type="button" class="stopSynth" hidden disabled>Stop FluidSynth</button>
                 </div>
             </details>
-            <button type="button" id="addDrawbox">+ Add Drawbox Instrument</button>
+            <div class="drawboxControls" role="group" aria-label="Drawbox instruments">
+                <button type="button" id="addDrawbox">+ Add Drawbox Instrument</button>
+                <button type="button" id="startAllDrawboxes" title="Start all drawboxes together from X = 0" disabled>Start All</button>
+                <button type="button" id="stopAllDrawboxes" title="Stop and rewind all drawboxes" disabled>Stop All</button>
+            </div>
             <div class="instruments" id="orchestraDiv">
 
                 <div class="instrument copyMe collapsed">
