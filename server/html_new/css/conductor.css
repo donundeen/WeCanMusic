@@ -285,3 +285,20 @@ div{
     cursor: pointer;
 }
 .synthPanel .restartSynth:disabled { opacity: .65; cursor: wait; }
+
+.synthPanel .fontPicker {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: bold;
+    width: 100%;
+}
+.synthPanel .soundfontSelect {
+    flex: 1;
+    min-width: 0;
+    border: 1px solid var(--edge, #8997ac);
+    border-radius: 7px;
+    padding: 7px;
+}
+.synthPanel .soundfontStatus { width: 100%; overflow-wrap: anywhere; }
+.synthPanel .soundfontStatus:empty { display: none; }

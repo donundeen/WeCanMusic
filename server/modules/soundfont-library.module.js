@@ -19,8 +19,22 @@ class SoundfontLibrary {
 
     async initialize() {
         this.defaultFile = await this.synth.resolveSoundfont();
+        const files = await this.files().catch(() => new Map());
+        const match = this.lookup(files, this.id(this.defaultFile));
+        if (match && match !== this.defaultFile) {
+            this.defaultFile = match;
+            this.override = match;
+        }
         this.orchestra.soundfontFile = this.defaultFile;
-        this.selected = this.id(this.defaultFile);
+        this.selected = files.has(this.id(this.defaultFile)) ? this.id(this.defaultFile) : null;
+    }
+
+    lookup(files, id) {
+        if (files.has(id)) return files.get(id);
+        // Old performance or machine settings can refer to a moved bank.
+        if (typeof id !== "string" || id.split("/").includes("..")) return;
+        const matches = [...files.values()].filter(file => path.basename(file) === path.basename(id));
+        if (matches.length === 1) return matches[0];
     }
 
     async files() {
@@ -53,14 +67,15 @@ class SoundfontLibrary {
         });
     }
 
-    async select(id) {
-        const file = (await this.files()).get(id);
+    async select(id, restoring = false) {
+        const files = await this.files();
+        const file = restoring ? this.lookup(files, id) : files.get(id);
         if (!file) throw new Error("SoundFont unavailable. Select a file from the soundfonts folder.");
         const voices = await readVoiceList(file).catch(() => null);
         if (!voices?.length) throw new Error("Cannot read any presets from this SoundFont.");
         if (file !== this.orchestra.soundfontFile) await this.synth.useSoundfont(file);
         this.override = file;
-        this.selected = id;
+        this.selected = this.id(file);
         this.error = "";
         this.orchestra.soundfontFile = file;
         this.orchestra.soundfontVoiceList = voices;
@@ -71,7 +86,7 @@ class SoundfontLibrary {
         this.error = "";
         if (id) {
             try {
-                await this.select(id);
+                await this.select(id, true);
             } catch (error) {
                 this.error = "Could not restore " + id + ". " + error.message;
             }

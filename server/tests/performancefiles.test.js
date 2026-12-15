@@ -106,3 +106,58 @@ test("invalid loads preserve the active performance and autosaves retain disconn
     await score.pending;
     assert.equal((await read("Concert")).orchestra.offline.midiVol, 10);
 });
+
+test("SoundFont selection follows performances and survives unavailable banks", async t => {
+    const { performance, orchestra, read } = await fixture(t);
+    const Library = require("../modules/soundfont-library.module");
+    const directory = path.join(performance.performanceDir, "fonts");
+    await fs.mkdir(path.join(directory, "nested"), { recursive: true });
+    // Minimal RIFF preset header with one program and a terminal record.
+    const bank = Buffer.alloc(108);
+    bank.write("RIFF");
+    bank.writeUInt32LE(100, 4);
+    bank.write("sfbkLIST", 8);
+    bank.writeUInt32LE(88, 16);
+    bank.write("pdtaphdr", 20);
+    bank.writeUInt32LE(76, 28);
+    bank.write("Piano", 32);
+    const first = path.join(directory, "one.sf2");
+    const second = "nested/Two Banks.SF3";
+    await fs.writeFile(first, bank);
+    await fs.writeFile(path.join(directory, second), bank);
+    await fs.writeFile(first + ".voicelist.json", "[]");
+    await fs.symlink(first, path.join(directory, "link.sf2"));
+    const switched = [];
+    const messages = {};
+    const library = performance.soundfonts = new Library({
+        directory, orchestra,
+        synth: {
+            resolveSoundfont: async () => path.join(directory, "old/one.sf2"),
+            useSoundfont: async file => switched.push(file)
+        },
+        socket: { sendMessage(key, data) { messages[key] = data; } }
+    });
+    await library.initialize();
+    await performance.run("createPerformance", { newName: "A.json" });
+    assert.equal((await read("A.json")).soundfont, "one.sf2");
+    await performance.run("duplicatePerformance", { performanceName: "A.json" });
+    const performanceName = performance.performanceFile;
+    await performance.selectSoundfont({ performanceName, id: second });
+    assert.deepEqual(messages.soundfonts.files, [second, "one.sf2"]);
+    assert.deepEqual(messages.voiceList, [[0, 0, "Piano"]]);
+    assert.equal((await read(performanceName)).soundfont, second);
+    await performance.run("loadPerformance", "A.json");
+    await performance.selectSoundfont({ performanceName, id: second });
+    assert.match(messages.soundfonts.error, /Performance changed/);
+    await performance.selectSoundfont({ performanceName: "A.json", id: "../one.sf2" });
+    assert.match(messages.soundfonts.error, /unavailable/);
+    await performance.run("loadPerformance", performanceName);
+    assert.deepEqual(switched, [path.join(directory, second), first, path.join(directory, second)]);
+    await performance.run("loadPerformance", "A.json");
+    await fs.unlink(path.join(directory, second));
+    await performance.run("loadPerformance", performanceName);
+    assert.match(messages.soundfonts.error, /Could not restore/);
+    await performance.change(() => { orchestra.volume = 42; });
+    assert.equal((await read(performanceName)).soundfont, second);
+    assert.equal(library.selected, "one.sf2");
+});

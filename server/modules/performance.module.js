@@ -103,7 +103,19 @@ class Performance {
     }
 
     async activate(name, loaded) {
-        if (loaded && this.soundfonts) await this.soundfonts.restore(loaded.data.soundfont);
+        if (this.soundfonts) {
+            await this.soundfonts.restore(loaded?.data.soundfont);
+            // Bind older performances without rewriting their instrument or score settings.
+            if (loaded && !loaded.data.soundfont && this.soundfonts.selected) {
+                const data = { ...loaded.data, soundfont: this.soundfonts.selected };
+                try {
+                    await documents.replace(this.file(name), JSON.stringify(data, null, 2));
+                    loaded.data = data;
+                } catch (error) {
+                    this.reportError(error);
+                }
+            }
+        }
         this.performanceFile = name;
         this.saved = loaded?.data || null;
         this.missingScore = loaded?.missingScore || null;

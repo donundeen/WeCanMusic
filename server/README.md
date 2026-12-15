@@ -230,12 +230,9 @@ add line
 
 Soundfont files are too large to put in the Repo, so you need to find them and install them separately.
 
-scp the soundfont file from another machine, into the folder `soundfonts`
+Copy .sf2 or .sf3 files into `soundfonts` or its subfolders. Open **MIDI Synth** to rescan and select a file. The conductor refreshes instrument presets and saves the relative path in the active performance. Loading the performance restores its choice, overriding the machine default. Older performances adopt the current bank when first opened. Keep the same relative paths when moving performances between computers.
 
-Whatever soundfont file you want as your operating soundfont file, 
-copy it to the filename `FluidSynthDefaultSoundfont.sf2` 
-
-After changing the SoundFont, click **Restart FluidSynth** to reload the synth and refresh the preset list.
+Standalone FluidSynth restarts when switching banks. Managed services need the [FluidSynth command server](https://www.fluidsynth.org/wiki/settings/shell/) enabled with `-s`. The conductor connects to localhost on port 9800 unless you set `fluidShellPort`. Restrict access to that port to the local machine. Without FluidSynth, the selector still updates presets and saves the choice.
 
 
 

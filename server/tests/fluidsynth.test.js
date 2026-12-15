@@ -194,7 +194,8 @@ for (const root of ["html", "html_new"]) {
 const path = require("node:path");
 const os = require("node:os");
 const { findSoundfont } = require("../modules/fluidsynth-config.module.js");
-const font = path.resolve(__dirname, "../soundfonts/GeneralUserGS/GeneralUserGS.sf2");
+const font = ["GeneralUserGS/GeneralUserGS.sf2", "GeneralUserGS.sf2"]
+    .map(file => path.resolve(__dirname, "../soundfonts", file)).find(file => fs.existsSync(file));
 
 test("Pi service environment file overrides defaults, skips comments and accepts spaces", async t => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "wcm-font-"));
@@ -256,4 +257,38 @@ test("restart discovers a changed SoundFont for both the synth and the voice lis
     await synth.restart();
     assert.equal(launched, font);
     assert.equal(selected, font);
+});
+
+test("managed SoundFont changes wait for a successful load before unloading", async () => {
+    const switchFont = require("../modules/fluidsynth-shell.module");
+    const { EventEmitter } = require("node:events");
+    for (const accepted of [false, true]) {
+        const commands = [];
+        const socket = new EventEmitter();
+        socket.setEncoding = socket.setTimeout = socket.destroy = () => {};
+        socket.write = request => {
+            const [command, echo] = request.split("\n");
+            commands.push(command);
+            const reply = command === "fonts" ?
+                "ID  Name\n " + (commands.length === 1 ? "1  Old.sf2" : "2  New Bank.sf2") :
+                accepted ? "loaded SoundFont has ID 2 and bankofs=0" : "load failed";
+            socket.emit("data", reply + "\n" + echo.slice(5, 12));
+            socket.emit("data", echo.slice(12) + "\n");
+        };
+        const change = switchFont("/New Bank.sf2", 9800, () => socket);
+        if (accepted) await change;
+        else await assert.rejects(change, /could not load/);
+        assert.deepEqual(commands, ["fonts", 'load "/New Bank.sf2" 1',
+            ...(accepted ? ["unload 1 1", "fonts"] : [])]);
+    }
+});
+
+test("standalone FluidSynth launches with the performance's bank", async () => {
+    const { synth, events } = fixture("darwin");
+    let args;
+    synth.launch = async (_, options) => { args = options; };
+    synth.processes = async () => args ? [42] : [];
+    await synth.useSoundfont(font);
+    assert.equal(args.at(-1), font);
+    assert.ok(events.includes("reconnected"));
 });

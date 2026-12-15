@@ -3,9 +3,9 @@ const { randomUUID } = require("node:crypto");
 
 // Use the existing local FluidSynth command server. Never expose its commands
 // or its host/port to the WebSocket client.
-async function switchSoundfont(filename, port = 9800) {
+async function switchSoundfont(filename, port = 9800, connect = net.createConnection) {
     if (/[\x00-\x1f]/.test(filename)) throw new Error("Invalid SoundFont name.");
-    const socket = net.createConnection({ host: "127.0.0.1", port });
+    const socket = connect({ host: "127.0.0.1", port });
     socket.setEncoding("utf8");
     socket.setTimeout(15000, () => socket.destroy(new Error("FluidSynth timed out.")));
     let pending;

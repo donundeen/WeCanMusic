@@ -254,7 +254,7 @@ class Orchestra {
         $( ".midiVoice",instr ).slider({    
             range: false,
             min: 0,
-            max: (this.voiceList.length > 0 ? this.voiceList.length : 127),//voicelist.length - 1,
+            max: (this.voiceList.length > 0 ? this.voiceList.length - 1 : 127),//voicelist.length - 1,
             value: midiVoiceIndex, //q0,//(midi_voice_index >=0 ? midi_voice_index : 0),// midi_voice,
             
             slide: function( event, ui ) {
@@ -277,6 +277,7 @@ class Orchestra {
                 if(!value.toString().includes(":")){
                     value = "0:"+value;
                 }
+                $(instr).data("midiVoice", value);
                 let address = "instrVal"
                 let data = {id:id, 
                             instrType: instrType,
@@ -326,6 +327,7 @@ class Orchestra {
         $( ".voiceDisplay",instr ).val(val);
         let instrType = $(instr).data("instrType");
         let id = $(instr).attr("id");               
+        $(instr).data("midiVoice", val);
         this.sendVoiceVal(val, id, instrType);                
     }
 
@@ -358,7 +360,8 @@ class Orchestra {
                 $( ".noteLengthDisplay",instr ).val(noteLengthNames[dataObj.midiNlen]);
             }
 
-            if (dataObj.midiVoice) {    
+            if (dataObj.midiVoice) {
+                instr.data("midiVoice", dataObj.midiVoice);
                 console.log(dataObj.midiVoice);
                 $('.voiceDisplay option[value="'+dataObj.midiVoice+'"]', instr).prop('selected', true);
                 let selectedIndex = $('.voiceDisplay', instr ).prop('selectedIndex');
@@ -402,7 +405,7 @@ class Orchestra {
             let [bank, program, name] = this.voiceList[i];
            // console.log(bank, program, name);
             let id = bank.toString()+":"+program.toString(); 
-            let elem = $("<option value='"+id+"'>"+id+" "+name+"</option>");
+            let elem = new Option(id + " " + name, id);
             $(voptions).append(elem);
         }
         $(".voiceDisplay").replaceWith(voptions);    
