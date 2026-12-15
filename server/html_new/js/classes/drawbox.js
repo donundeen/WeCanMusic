@@ -35,7 +35,7 @@ class DrawboxView {
             <div class="drawActions">
                 <span>Draw to set values</span>
                 <button type="button">Clear</button>
-                <button type="button">Remove</button>
+                <button type="button">Delete Instrument</button>
             </div>`;
         body.prepend(panel);
         const [measures, beats] = panel.querySelectorAll("input");

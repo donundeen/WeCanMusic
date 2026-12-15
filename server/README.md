@@ -18,7 +18,7 @@ Click **+ Add Drawbox Instrument** in the conductor. Draw with a mouse, stylus, 
 
 Press **Play** to loop the drawing on the server. The vertical line shows the current column. A loop defaults to one four-beat measure. Set **Measures** and **Beats** to change its length. For example, one measure plus two beats takes three seconds at 120 BPM. **Pause** holds the position and **Stop** rewinds it. Tempo changes preserve progress.
 
-The sensor uses the current harmony, MIDI range and movement of the line to generate notes. Try a rising and falling line to hear changes in pitch and velocity. The active performance saves the drawings, loop lengths and MIDI controls automatically. **Clear** erases a drawing. **Remove** deletes the instrument from the performance.
+The sensor uses the current harmony, MIDI range and movement of the line to generate notes. Try a rising and falling line to hear changes in pitch and velocity. The active performance saves the drawings, loop lengths and MIDI controls automatically. **Clear** erases a drawing. **Delete Instrument** deletes the instrument from the performance.
 
 ## MIDI Synth controls
 
