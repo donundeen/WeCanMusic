@@ -12,6 +12,12 @@ The Raspberry Pi Server does these things:
 - Runs a local MIDI synth, which can play notes sent from networked devices, or can process raw sensor values from devices that can't create their own MIDI notes. These notes can be played from the Rpi's audio out, a USB Midi Cable, or through a bluetooth speaker
 - Can send raw MIDI notes to hardware synths connected via USB->MIDI interfaces.
 
+## Moving music between conductors
+
+Use **Download** beside a score, performance, or SoundFont to save the selected file. A performance stores references to its score and SoundFont. Download those files separately and upload them to the destination before loading the performance. Keep the filenames so the references still work.
+
+Use **Upload** beside the corresponding selector. The file appears in the list without switching the current selection. Score and performance uploads accept up to 10 MiB each. Existing files are preserved. If a name is already in use, rename the uploaded copy or the existing file before trying again.
+
 ## Drawbox instruments
 
 Click **+ Add Drawbox Instrument** in the conductor. Draw with a mouse, stylus, or finger. Each column from 0 through 1024 holds one value, from 0 at the bottom to 1024 at the top. Dragging fills the columns in between. Drawing over an existing column replaces its value. Empty columns send no readings.
