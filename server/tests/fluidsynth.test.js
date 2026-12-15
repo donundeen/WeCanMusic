@@ -180,7 +180,14 @@ for (const root of ["html", "html_new"]) {
         const button = elements[".restartSynth"];
         render({ installed: false, running: false });
         assert.ok(button.hidden);
+        const guide = elements[".installSynth"];
+        assert.match(html, /class="installSynth" href="install-fluidsynth.html"/);
+        assert.match(read("install-fluidsynth.html"), /brew install fluid-synth[\s\S]*apt install fluidsynth/);
+        assert.equal(guide.hidden, false);
+        render({ running: null, error: "Check failed" });
+        assert.equal(guide.hidden, true);
         render({ installed: true, running: false });
+        assert.equal(guide.hidden, true);
         assert.equal(button.hidden, false);
         button.onclick();
         button.onclick();

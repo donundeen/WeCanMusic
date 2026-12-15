@@ -208,3 +208,50 @@ for (const root of ["html", "html_new"]) {
         assert.equal(saves.length, count);
     });
 }
+
+for (const root of ["html", "html_new"]) {
+    test(root + " clipboard preserves empty beats and leaves text editing to the browser", () => {
+        const source = fs.readFileSync(require.resolve("../" + root + "/js/classes/scoreeditor.js"), "utf8");
+        const selection = { isCollapsed: true };
+        const score = vm.runInNewContext(source + "\nObject.create(NewScore.prototype)", {
+            window: { getSelection: () => selection }
+        });
+        const beats = ["C M", "", "G m", "", "D", "E", "F", ""].map(innerText => ({ innerText }));
+        let selected = beats.slice(0, 3);
+        score.barsContainer = {
+            querySelectorAll(selector) {
+                if (selector === ".beat") return beats;
+                if (selector === ".selected-beat") return selected;
+                return [];
+            },
+            querySelector() { return selected[0]; },
+            focus() {}
+        };
+        const clipboard = new Map();
+        const event = {
+            clipboardData: { setData: (key, value) => clipboard.set(key, value), getData: key => clipboard.get(key) },
+            preventDefault() { this.handled = true; }
+        };
+        score.copySelection(event);
+        assert.equal(clipboard.get("text/plain"), "C M\t\tG m");
+        selected = [beats[4]];
+        let saves = 0;
+        score.clearBeatSelection = score.updateNumbers = () => {};
+        score.selectBeatRange = (start, end) => {
+            assert.equal(start, beats[4]);
+            assert.equal(end, beats[6]);
+        };
+        score.scoreChanged = () => saves++;
+        score.pasteSelection(event);
+        assert.deepEqual(beats.slice(4, 7).map(b => b.innerText), ["C M", "", "G m"]);
+        assert.equal(saves, 1);
+        selection.isCollapsed = false;
+        selection.anchorNode = selection.focusNode = {};
+        score.editingBeat = { contains: () => true };
+        event.handled = false;
+        score.copySelection(event);
+        score.pasteSelection(event);
+        assert.equal(event.handled, false);
+        assert.equal(saves, 1);
+    });
+}

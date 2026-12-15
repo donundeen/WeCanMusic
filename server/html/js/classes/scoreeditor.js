@@ -1,7 +1,6 @@
 class NewScore {
     constructor(divID) {
         this.barsMap = {};
-        this.copiedBars = [];
         this.highlightedBar = null;
         this.highlightedBeat = null;
         this.scoreDivID = divID;
@@ -60,7 +59,8 @@ class NewScore {
     }
 
     setupEventListeners() {
-        let self = this;
+        this.barsContainer.addEventListener('copy', event => this.copySelection(event));
+        this.barsContainer.addEventListener('paste', event => this.pasteSelection(event));
 
         this.barsContainer.addEventListener('click', (e) => {
             this.focusInScore = true;
@@ -86,13 +86,7 @@ class NewScore {
                 console.log("not in score");
                 return;
             }
-            if (e.key === 'c' && e.ctrlKey) { // Ctrl + C to copy
-                self.copySelectedBars();
-            } else if (e.key === 'v' && e.ctrlKey) { // Ctrl + V to paste
-                self.pasteCopiedBars();
-                self.scoreChanged();
-
-            } else if (e.key === 'Delete' || e.key === 'Backspace') {
+            if (e.key === 'Delete' || e.key === 'Backspace') {
                 const selectedBars = this.barsContainer.querySelectorAll('.bar.selected');
                 selectedBars.forEach(selectedBar => {
                     selectedBar.remove();
@@ -153,6 +147,33 @@ class NewScore {
         });
     }
 
+    clearBeatSelection() {
+        this.beatAnchor = this.beatEnd = null;
+        this.barsContainer.querySelectorAll('.selected-beat').forEach(beat => beat.classList.remove('selected-beat'));
+        if (this.editingBeat) {
+            this.editingBeat.classList.remove('editing');
+            this.editingBeat.contentEditable = false;
+            this.editingBeat = null;
+        }
+    }
+
+    selectBeatRange(anchor, end, beats) {
+        const from = beats.indexOf(anchor);
+        const to = beats.indexOf(end);
+        this.beatAnchor = anchor;
+        this.beatEnd = end;
+        this.barsContainer.querySelectorAll('.bar.selected').forEach(bar => bar.classList.remove('selected'));
+        beats.forEach((beat, index) => {
+            if (index >= Math.min(from, to) && index <= Math.max(from, to)) {
+                beat.classList.add('selected-beat');
+                beat.closest('.bar').classList.add('selected');
+            } else {
+                beat.classList.remove('selected-beat');
+            }
+        });
+        this.lastSelectedIndex = Array.from(this.barsContainer.children).indexOf(end.closest('.bar'));
+    }
+
     createBar() {
         let bar = document.createElement('div');
         bar.className = 'bar';
@@ -208,9 +229,18 @@ class NewScore {
         });
 
         bar.addEventListener('click', (e) => {
+            const beat = e.target.closest('.beat');
+            if (beat) {
+                const beats = Array.from(this.barsContainer.querySelectorAll('.beat'));
+                const anchor = e.shiftKey && beats.includes(this.beatAnchor) ? this.beatAnchor : beat;
+                this.selectBeatRange(anchor, beat, beats);
+                return;
+            }
+            this.clearBeatSelection();
+            this.barsContainer.focus();
             const bars = this.barsContainer.querySelectorAll('.bar');
 
-            if (e.shiftKey && this.lastSelectedIndex !== -1) {
+            if (e.shiftKey && bars[this.lastSelectedIndex]) {
                 // Select range of bars
                 const currentIndex = Array.from(bars).indexOf(bar);
                 const start = Math.min(this.lastSelectedIndex, currentIndex);
@@ -239,6 +269,9 @@ class NewScore {
                 originalText = beat.innerText;
             });
 
+            beat.addEventListener('mousedown', e => {
+                if (e.shiftKey && this.beatAnchor) e.preventDefault();
+            });
             beat.addEventListener('click', (e) => {
                 if(self.editingBeat){   
                     self.editingBeat.classList.remove('editing');
@@ -280,38 +313,61 @@ class NewScore {
         return bar;
     }
 
-    copySelectedBars() {
-        const selectedBars = this.barsContainer.querySelectorAll('.bar.selected');
-        this.copiedBars = Array.from(selectedBars).map(bar => {
-            return bar.cloneNode(true); // Clone the selected bar
-        });
+    hasTextSelection() {
+        const selection = window.getSelection();
+        return !selection.isCollapsed && selection.anchorNode &&
+            this.editingBeat?.contains(selection.anchorNode) && this.editingBeat.contains(selection.focusNode);
     }
 
-    pasteCopiedBars() {
-        const selectedBars = this.barsContainer.querySelectorAll('.bar.selected');
-        console.log(this.copiedBars);
-        let lastSelectedBar = null;
-        if (selectedBars.length > 0) {
-            lastSelectedBar = selectedBars[selectedBars.length - 1];
-        }
-        // Sort copiedBars by bar number in descending order
-        const sortedCopiedBars = Array.from(this.copiedBars).sort((a, b) => {
-            const aBarNumber = parseInt(a.querySelector('.number').innerText, 10);
-            const bBarNumber = parseInt(b.querySelector('.number').innerText, 10);
-            return bBarNumber - aBarNumber; // Sort in descending order
-        });        
+    copySelection(event) {
+        if (!event.clipboardData || this.hasTextSelection()) return;
+        const beats = [...this.barsContainer.querySelectorAll('.selected-beat')];
+        const rows = beats.length ? [beats] : [...this.barsContainer.querySelectorAll('.bar.selected')]
+            .map(bar => [...bar.querySelectorAll('.beat')]);
+        if (!rows.length) return;
+        const text = rows.map(row => row.map(beat => beat.innerText.trim()).join('\t')).join('\n');
+        event.clipboardData.setData('text/plain', text);
+        event.clipboardData.setData('application/x-wecanmusic-score', beats.length ? 'beats' : 'bars');
+        event.preventDefault();
+    }
 
-        // Insert sorted copied bars after the last selected bar
-        sortedCopiedBars.forEach(copiedBar => {
-            const newBar = copiedBar.cloneNode(true); // Clone the copied bar
-            this.attachBarEvents(newBar);
-            if(lastSelectedBar){
-                this.barsContainer.insertBefore(newBar, lastSelectedBar.nextSibling); // Insert after the last selected bar
-            } else {
-                this.barsContainer.prepend(newBar); // Append the new bar to the container
+    pasteSelection(event) {
+        if (!event.clipboardData || this.hasTextSelection()) return;
+        const kind = event.clipboardData.getData('application/x-wecanmusic-score');
+        if (kind !== 'beats' && kind !== 'bars') return;
+        const rows = event.clipboardData.getData('text/plain').replace(/\r\n?/g, '\n')
+            .split('\n').map(line => line.split('\t'));
+        if (kind === 'bars' && rows.some(row => row.length !== 4)) return;
+        const container = this.barsContainer;
+        const bars = [...container.querySelectorAll('.bar.selected')];
+        const beats = [...container.querySelectorAll('.beat')];
+        const target = container.querySelector('.selected-beat') || bars[0]?.querySelector('.beat');
+        const start = target ? beats.indexOf(target) : 0;
+        event.preventDefault();
+        container.focus();
+        this.clearBeatSelection();
+        if (kind === 'bars') {
+            const before = bars.length ? bars.at(-1).nextSibling : container.firstChild;
+            bars.forEach(bar => bar.classList.remove('selected'));
+            for (const row of rows) {
+                const bar = this.createBar();
+                bar.querySelectorAll('.beat').forEach((beat, i) => beat.innerText = row[i]);
+                bar.classList.add('selected');
+                container.insertBefore(bar, before);
             }
-        });
-        this.updateNumbers(); // Update numbering after pasting
+            this.lastSelectedIndex = before ? Array.from(container.children).indexOf(before) - 1 : container.children.length - 1;
+        } else {
+            const values = rows.flat();
+            while (beats.length < start + values.length) {
+                const bar = this.createBar();
+                container.insertBefore(bar, this.loopBar || null);
+                beats.push(...bar.querySelectorAll('.beat'));
+            }
+            values.forEach((value, i) => beats[start + i].innerText = value);
+            this.selectBeatRange(beats[start], beats[start + values.length - 1], beats);
+        }
+        this.updateNumbers();
+        this.scoreChanged();
     }
 
     loadScore(name, text) {
@@ -324,6 +380,7 @@ class NewScore {
     textToScore(text, restoredBarCount) {
         this.restoring = true;
         this.editingBeat = null;
+        this.beatAnchor = this.beatEnd = null;
         // Populate selectedBarNumbers with the numbers of all selected bars
         this.selectedBarNumbers = Array.from(this.barsContainer.querySelectorAll('.bar.selected')).map(bar => {
             return Array.from(this.barsContainer.children).indexOf(bar) + 1; // Store bar numbers (1-based)

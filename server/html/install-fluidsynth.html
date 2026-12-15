@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How to install FluidSynth · WeCanMusic</title>
+<style>
+:root { color-scheme: light dark; --accent: #006c62; --line: #cbd8dc; --paper: #fff; background: #f1f6f7; color: #172b39; }
+@media (prefers-color-scheme: dark) {
+    :root { --accent: #72dec6; --line: #405361; --paper: #182933; background: #101c25; color: #ecf5fa; }
+}
+body { max-width: 46rem; margin: auto; padding: 2rem 5vw; font: 1rem/1.55 system-ui, sans-serif; }
+a { color: var(--accent); text-underline-offset: .2em; }
+h1, h2, h3 { line-height: 1.2; margin: 1.25rem 0 .75rem; }
+h1 { font-size: clamp(1.8rem, 5vw, 2.6rem); }
+h2 { font-size: 1.3rem; }
+section { background: var(--paper); border: 1px solid var(--line); border-radius: .8rem; padding: 1.2rem; margin: 1rem 0; }
+section > :first-child { margin-top: 0; }
+section > :last-child { margin-bottom: 0; }
+pre { background: #102735; color: #acffe4; padding: .9rem; border-radius: .5rem; overflow: auto; }
+code { font-size: .94rem; }
+nav { display: flex; gap: 1.5rem; flex-wrap: wrap; }
+ol { padding-left: 1.5rem; }
+li { margin-bottom: .5rem; }
+</style>
+</head>
+<body>
+<main>
+<a href="conductor.html#synthPanel">← Back to the conductor</a>
+<h1>How to install FluidSynth</h1>
+<p>FluidSynth turns MIDI notes into audio using a SoundFont. Run these commands on <strong>the computer running the WeCanMusic server</strong>. If you control a Raspberry Pi from a Mac, open a terminal on the Pi or connect to it over SSH.</p>
+<nav aria-label="Choose your server"><a href="#mac">macOS</a><a href="#linux">Linux &amp; Raspberry Pi</a><a href="#verify">Check installation</a></nav>
+<section id="mac">
+<h2>macOS</h2>
+<p>Open Terminal. If you need Homebrew, follow the <a href="https://brew.sh/">Homebrew installation instructions</a>, including the steps to add <code>brew</code> to your shell. Then install <a href="https://formulae.brew.sh/formula/fluid-synth">FluidSynth with Homebrew</a>.</p>
+<pre><code>brew install fluid-synth</code></pre>
+</section>
+<section id="linux">
+<h2>Linux &amp; Raspberry Pi</h2>
+<p>On <a href="https://www.raspberrypi.com/documentation/computers/os.html">Raspberry Pi OS</a>, Debian or Ubuntu, open a terminal and install the <a href="https://packages.debian.org/stable/fluidsynth">fluidsynth package</a>.</p>
+<pre><code>sudo apt update
+sudo apt install fluidsynth</code></pre>
+<p>For other Linux distributions, check the <a href="https://www.fluidsynth.org/download/">FluidSynth downloads page</a> for your package manager.</p>
+</section>
+<section id="verify">
+<h2>Check the installation and start playing</h2>
+<pre><code>fluidsynth --version</code></pre>
+<p>If you see a version number, return to the conductor.</p>
+<ol>
+<li>Open <strong>MIDI Synth</strong> and wait a few seconds for the status to refresh.</li>
+<li>Choose a <strong>SoundFont</strong>. If the list is empty, click <strong>Upload</strong> and choose an <code>.sf2</code> or <code>.sf3</code> file. Select the uploaded file to use it.</li>
+<li>If the status is <strong>Stopped</strong>, click <strong>Restart FluidSynth</strong>. Once it says <strong>Running</strong>, play an instrument and listen through the server’s audio output.</li>
+</ol>
+</section>
+<h2>Still seeing “Not installed”?</h2>
+<p>Run <code>command -v fluidsynth</code> on the server. If it prints a path, set <code>fluidPath</code> in your machine’s conductor configuration to that full executable path and restart the conductor.</p>
+</main>
+</body>
+</html>

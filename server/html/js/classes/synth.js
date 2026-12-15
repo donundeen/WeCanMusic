@@ -2,6 +2,7 @@ function connectSynth(message, currentPerformance) {
     const panel = document.getElementById("synthPanel");
     const status = panel.querySelector(".synthStatus");
     const detail = panel.querySelector(".synthMessage");
+    const install = panel.querySelector(".installSynth");
     const stop = panel.querySelector(".stopSynth");
     let running = false;
     const button = panel.querySelector(".restartSynth");
@@ -71,6 +72,7 @@ function connectSynth(message, currentPerformance) {
             installed ? "Stopped" : "Not installed";
         panel.dataset.state = state.toLowerCase();
         status.textContent = "FluidSynth · " + state;
+        install.hidden = installed !== false || active !== false || !!disconnected;
         stop.hidden = button.hidden = !installed;
         busy = !!(restarting || stopping || disconnected);
         select.disabled = busy || changing || !available;
