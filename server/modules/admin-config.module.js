@@ -8,7 +8,7 @@ const documents = require("./documentfiles.module");
 const LogFiles = require("./log-files.module");
 
 const fields = [
-    "db.active", "db.logToFile", "db.logFileName",
+    "db.active", "db.trace", "db.filter", "db.filterout", "db.logToFile", "db.logFileName",
     "UDPSendPort", "UDPSendIP", "UDPListenPort",
     "websocketPort", "webserverPort", "useHttps", "httpsWebsocketPort", "httpsWebserverPort",
     "quantizeTime", "performanceList", "defaultWebpage",
@@ -23,10 +23,12 @@ function loadDefaults(root, args = process.argv.slice(2)) {
     const defaults = { ...base, ...load(env.env + ".conductor.config.js"), ...env };
     for (let i = 0; i < args.length - 1; i++) {
         if (!args[i].startsWith("--")) continue;
-        const key = args[i].slice(2);
+        const key = args[i] === "--filter" ? "db.filter" : args[i].slice(2);
         if (!Object.hasOwn(defaults, key)) continue;
         const value = args[++i];
-        if (key === "midiWaitForPortnames" && value === "false") {
+        if (key === "db.filter" || key === "db.filterout") {
+            defaults[key] = value;
+        } else if (key === "midiWaitForPortnames" && value === "false") {
             defaults[key] = false;
         } else if (key === "midiOutPortname" && value.startsWith("[")) {
             defaults[key] = JSON.parse(value);

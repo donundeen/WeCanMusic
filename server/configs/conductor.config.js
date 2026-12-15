@@ -1,6 +1,9 @@
 
 var config = {
     "db.active" : true,
+    "db.trace" : false, // Print a stack trace with each console debug message.
+    "db.filter" : "", // Only include messages containing this text. Blank disables filtering.
+    "db.filterout" : "", // Exclude messages containing this text. Blank disables exclusion.
     "db.logToFile" : false,
     "db.logFileName" : "conductor.log",
     "conductor" : {

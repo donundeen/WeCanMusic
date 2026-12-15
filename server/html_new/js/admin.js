@@ -8,7 +8,7 @@ let state;
 let token = "";
 let dirty = false;
 const groups = {
-    "Diagnostics": ["db.active", "db.logToFile", "db.logFileName"],
+    "Diagnostics": ["db.active", "db.trace", "db.filter", "db.filterout", "db.logToFile", "db.logFileName"],
     "UDP network": ["UDPSendIP", "UDPSendPort", "UDPListenPort"],
     "Web server": ["defaultWebpage", "webserverPort", "websocketPort", "useHttps", "httpsWebserverPort", "httpsWebsocketPort"],
     "MIDI and playback": ["startFluidSynth", "useMidiOut", "midiOutPortname", "midiWaitForPortnames", "UDPSendMidiMakenote", "UDPSendMidiNote", "UDPSendNoteList", "quantizeTime", "performanceList"]
@@ -63,6 +63,7 @@ function read(key) {
         try { return JSON.parse(input.value); }
         catch { throw Error(key + " must be a JSON array."); }
     }
+    if (key === "db.filter" || key === "db.filterout") return input.value;
     return input.value.trim();
 }
 
@@ -97,6 +98,9 @@ function render(data) {
     form.replaceChildren();
     const hints = {
         "db.active": "Enable debug logging in the server and browser consoles. Reload open pages after restarting.",
+        "db.trace": "Show a stack trace for each server console debug message.",
+        "db.filter": "Only log server messages containing this exact text. Leave blank for all.",
+        "db.filterout": "Skip server messages containing this exact text. Leave blank to disable.",
         "db.logToFile": "Append server debug messages to a file even when console logging is off.",
         "db.logFileName": "Filename inside logs/. Changing it keeps the previous file.",
         startFluidSynth: "Start FluidSynth when the conductor starts if it is installed and stopped.",
@@ -122,7 +126,7 @@ function render(data) {
             else if (typeof fallback === "boolean") input.type = "checkbox";
             else if (typeof fallback === "number") Object.assign(input, { type: "number", min: 1, max: 65535, required: true });
             else if (Array.isArray(fallback)) input.rows = key === "performanceList" ? 14 : 4;
-            else input.required = true;
+            else input.required = key !== "db.filter" && key !== "db.filterout";
             write(input, state.saved[key]);
             row.querySelector("label").htmlFor = key;
             row.querySelector("label").textContent = key;

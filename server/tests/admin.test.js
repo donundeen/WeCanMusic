@@ -23,7 +23,7 @@ async function fixture(t) {
 test("admin overrides follow machine, environment and typed launch arguments, and restore by removal", async t => {
     const admin = await fixture(t);
     const { defaults } = admin;
-    assert.equal(Object.keys(defaults).length, 21);
+    assert.equal(Object.keys(defaults).length, 24);
     assert.equal(defaults.UDPSendIP, "192.168.4.255");
     assert.equal(defaults.UDPListenPort, 6001);
     assert.equal(defaults.webserverPort, 8080);
@@ -145,4 +145,93 @@ test("admin network lists external addresses and reports Mac and Linux default g
     const offline = await info("linux", interfaces, async () => { throw Error("No route"); });
     assert.deepEqual(offline.routers, []);
     assert.deepEqual(offline.addresses, mac.addresses);
+});
+
+test("file logging works independently of console output and resumes after deletion", async t => {
+    const admin = await fixture(t);
+    const values = { "db.logToFile": true, "db.logFileName": "session 1.log", "db.active": false };
+    await admin.save(values, 0);
+    const { config, logs } = new AdminConfig(admin.root, admin.config);
+    assert.equal(config["db.logToFile"], true);
+    assert.deepEqual((await logs.list()).files, []);
+    const name = config["db.logFileName"];
+    const Debugging = require("../modules/debugging.module");
+    const db = new Debugging();
+    db.logs = logs;
+    db.active = config["db.active"];
+    const consoleLog = t.mock.method(console, "log", () => {});
+    logs.start(name);
+    t.after(() => logs.stream.end());
+    const flush = () => new Promise(resolve => logs.stream.write("", resolve));
+    db.log("first", { bpm: 120 });
+    db.logl(2, "hidden");
+    await flush();
+    assert.deepEqual(await logs.list(), { files: [name], active: name });
+    assert.match((await logs.read(name)).text, /first .*bpm: 120.*\n$/);
+    await logs.remove(name);
+    db.logl(1, "second");
+    await flush();
+    const { text } = await logs.read(name);
+    assert.match(text, /second/);
+    assert.doesNotMatch(text, /first/);
+    assert.equal(consoleLog.mock.callCount(), 0);
+});
+
+test("log browsing pages through UTF-8 and rejects paths and symlinks", async t => {
+    const { root, logs } = await fixture(t);
+    const dir = path.join(root, "logs");
+    await fs.mkdir(dir);
+    const text = "🎹".repeat(20000) + "x";
+    await fs.writeFile(path.join(dir, "test.log"), text);
+    await fs.symlink(path.join(root, "configs/env.config.js"), path.join(dir, "link.log"));
+    assert.deepEqual((await logs.list()).files, ["test.log"]);
+    for (const name of ["../configs/env.config.js", "link.log", "/etc/passwd", ""]) {
+        await assert.rejects(logs.read(name));
+        await assert.rejects(logs.remove(name));
+    }
+    const page = await logs.read("test.log");
+    assert.ok(page.before > 0);
+    assert.equal((await logs.read("test.log", page.before)).text + page.text, text);
+    await logs.remove("test.log");
+    assert.deepEqual((await logs.list()).files, []);
+});
+
+test("admin log action lists, reads and deletes files without changing settings", async t => {
+    const admin = await fixture(t);
+    let get, post;
+    registerAdmin({
+        use() {},
+        get(url, handler) { get = handler; },
+        post(url, json, handler) { post = handler; }
+    }, admin, () => {});
+    const dir = path.join(admin.root, "logs");
+    await fs.mkdir(dir);
+    await fs.writeFile(path.join(dir, "old.log"), "history");
+    let data;
+    const res = { json(value) { data = value; } };
+    await get({}, res);
+    const { instance, revision } = data;
+    async function request(values) {
+        await post({ params: { action: "logs" }, body: { instance, revision, values } }, res);
+        return data;
+    }
+    assert.deepEqual((await request({})).files, ["old.log"]);
+    assert.equal((await request({ name: "old.log" })).text, "history");
+    assert.deepEqual((await request({ name: "old.log", remove: true })).files, []);
+    assert.equal(admin.revision, revision);
+});
+
+test("diagnostics settings override startup filters and can be restored", async t => {
+    const { root } = await fixture(t);
+    const defaults = loadDefaults(root, ["--filter", "midi", "--db.filterout", "false"]);
+    const admin = new AdminConfig(root, defaults);
+    assert.equal(admin.defaults["db.filter"], "midi");
+    assert.equal(admin.defaults["db.filterout"], "false");
+    await admin.save({ "db.trace": true, "db.filter": "", "db.filterout": "beat" }, 0);
+    const fresh = new AdminConfig(root, defaults);
+    assert.equal(fresh.config["db.trace"], true);
+    assert.equal(fresh.config["db.filter"], "");
+    assert.equal(fresh.config["db.filterout"], "beat");
+    await fresh.save(fresh.defaults, 0);
+    assert.deepEqual(fresh.state().saved, fresh.defaults);
 });

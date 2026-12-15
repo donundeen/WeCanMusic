@@ -8,8 +8,8 @@ class LogFiles {
     }
 
     static validate(name) {
-        if (typeof name !== "string" || !/^[\w-][\w .-]*$/.test(name) ||
-            name.trim() !== name || name.length > 255) {
+        if (typeof name !== "string" || !name.trim() || name.startsWith(".") ||
+            /[\/\\\x00-\x1f]/.test(name) || Buffer.byteLength(name) > 255) {
             throw Error("Use a filename without a path, such as conductor.log.");
         }
     }
@@ -71,7 +71,7 @@ class LogFiles {
             const { bytesRead } = await handle.read(buffer, 0, buffer.length, end - buffer.length);
             // Keep UTF-8 characters intact across page boundaries.
             let skip = 0;
-            while (skip < 3 && (buffer[skip] & 0xc0) === 0x80) skip++;
+            while (end > buffer.length && skip < 3 && (buffer[skip] & 0xc0) === 0x80) skip++;
             return { text: buffer.toString("utf8", skip, bytesRead), before: end - buffer.length + skip };
         } finally {
             await handle.close();

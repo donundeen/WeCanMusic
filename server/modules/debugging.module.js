@@ -1,10 +1,12 @@
+const { format } = require("node:util");
+
 class Debugging {
-    constructor() {
-        this.active = false;
+    constructor(config = {}) {
+        this.active = config["db.active"] ?? false;
         this.show_levels = [1]; // debug levels to show. hide the others.
-        this.trace = false; // if you should do a console.trace with the log statement
-        this.filter = false; // if you should filter the message if it matches the filter
-        this.filterout = false; // if you should filter out the message if it matches the filter
+        this.trace = config["db.trace"] ?? false;
+        this.filter = config["db.filter"] || "";
+        this.filterout = config["db.filterout"] || "";
     }
 
     // Expose only the logging switch to the browser. Leave warnings and errors alone.
@@ -30,44 +32,21 @@ class Debugging {
         });
     }
 
-    log(text) {
-        if (!this.active && !this.logs?.active) { return; }
-        // if there is no filter, or the filter is in the text, log the message   
-        // text is a string, or maybe an array of strings or ints and objects
-        // or it might be a function , in which case it should fail the filter, 
-        // but print if there is no filter
-        if(typeof text == "function"){
-            !this.filter ? this.logl(1, text) : null;
-            return;
-        }
-        if(Array.isArray(text)){
-            text = text.join(" ");
-        }   else if(typeof text == "object"){
-            text = JSON.stringify(text);
-        } else if(typeof text == "number"){
-            !this.filter ? this.logl(1, text) : null;
-            return;
-        }
-        if(this.filterout && (text && text.includes(this.filterout))){
-            return;
-        }        
-        if(!this.filter || (text && text.includes(this.filter))){
-            this.logl(1, ...arguments);
-        }
+    log(...args) {
+        this.logl(1, ...args);
     }
 
-    // log w category or level information, so we can conditionally display certain log info and not other
-    logl(level, text) {
-        if (!this.active && !this.logs?.active) { return; }
-        var [level, ...rest] = arguments;
-
-        if (this.show_levels.includes(level)) {
-            if (this.active) console.log(...rest);
-            this.logs?.write(...rest);
+    logl(level, ...args) {
+        if (!this.active && !this.logs?.active) return;
+        if (!this.show_levels.includes(level)) return;
+        if (this.filter || this.filterout) {
+            const message = format(...args);
+            if (this.filter && !message.includes(this.filter)) return;
+            if (this.filterout && message.includes(this.filterout)) return;
         }
-        if (this.active && this.trace) {
-            console.trace();
-        }
+        if (this.active) console.log(...args);
+        this.logs?.write(...args);
+        if (this.active && this.trace) console.trace();
     }
 
     testSynth(synth, bluetooth) {

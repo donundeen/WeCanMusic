@@ -42,3 +42,18 @@ for (const root of ["html", "html_new"]) {
         assert.equal(errors.length, 3);
     });
 }
+
+test("configured filters apply to the full message, file output and traces", t => {
+    const db = new Debugging({ "db.active": true, "db.trace": true, "db.filter": "note", "db.filterout": "skip" });
+    const log = t.mock.method(console, "log", () => {});
+    const trace = t.mock.method(console, "trace", () => {});
+    const files = [];
+    db.logs = { active: true, write: (...args) => files.push(args) };
+    db.log("beat");
+    db.log("sending", "note");
+    db.logl(1, "note", "skip");
+    db.logl(1, "note", 42);
+    assert.deepEqual(files, [["sending", "note"], ["note", 42]]);
+    assert.equal(log.mock.callCount(), 2);
+    assert.equal(trace.mock.callCount(), 2);
+});

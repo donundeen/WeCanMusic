@@ -20,30 +20,12 @@ if (!config.quantizeTime?.length) config.quantizeTime = null;
 ////////////////////////////////
 // LOAD DEBUGGING FRAMEWORK
 const Debugging = require('./modules/debugging.module.js');
-// TURN DEBUGGING ON/OFF HERE
-db = new Debugging();
-db.active = config["db.active"];
-db.trace = false;
+db = new Debugging(config);
 if (config["db.logToFile"]) {
     settings.logs.start(config["db.logFileName"]);
     db.logs = settings.logs;
 }
-//db.log("starting","now",[1,2,3]);
-//db.log(config);
-
-// check for a filter in the config: only show messages that match.
-if(config["db.filter"]){
-    db.filter = config["db.filter"];
-}
-// check for filter in the command line
-// the format is --filter filter_string
 db.log("process.argv", process.argv);
-if(process.argv.includes("--filter")){
-    db.filter = process.argv[process.argv.indexOf("--filter") + 1];
-    db.log("filter set to", db.filter);
-}
-
-
 
 /////////////////////////////////////
 // SET UP THE MODULE OBJECTS

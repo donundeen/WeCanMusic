@@ -337,3 +337,15 @@ check if it works:
 ```
 systemctl --user status wecanmusic.service
 ```
+
+### Server logs
+
+In Server admin → Diagnostics, enable `db.logToFile` and set `db.logFileName`
+(default `conductor.log`). Save and restart the conductor. File logging is off
+by default. When enabled, the server appends timestamped debug messages to
+`logs/` using the same filters and levels as the console, even when
+`db.active` is off. Browser messages stay in the browser.
+
+Expand **Server logs** to view or delete files. Choose **Show latest** to
+refresh the open file or **Load earlier entries** to read older messages.
+Deleting the active file starts a fresh one. Logs grow until you delete them.
