@@ -19,7 +19,7 @@ var config = {
     "scoreName" : "simplescore.txt",
     "performanceDir" : "./performances",
     "initialTheoryMsgs" : ["C M"],
-    "webInterface" : "now", // "old" serves html, "new" serves html_new
+    "webInterface" : "new", // "old" serves html, "new" serves html_new
     "defaultWebpage" : "jamalong.html",
     "useMidiOut" : true,
     "UDPSendMidiMakenote" : true,
