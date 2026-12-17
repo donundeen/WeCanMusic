@@ -1,7 +1,10 @@
-scores/
-performances/
+scores/*
+!scores/.gitkeep
+performances/*
+!performances/.gitkeep
 cert/
-persistence/
+persistence/*
+!persistence/.gitkeep
 
 rpi.conductor.config.js
 mac.conductor.config.js
